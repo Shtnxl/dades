@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF2 · JDBC — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>JDBC — Accés directe a BD</h1>
+  <span class="uf-badge">UF2 · 04</span>
+</header>
+
+<nav class="tab-nav" data-page="jdbc">
+  <button class="tab-btn" data-tab="teoria">Teoria</button>
+  <button class="tab-btn" data-tab="codi">Exemples de codi</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="jdbc" data-tab="teoria">
+  <div class="hero-card">
+    <h2>JDBC</h2>
+    <p>API Java per executar SQL directament contra una BD relacional. Baix nivell — el programador gestiona la connexió, les queries i el mapeig de resultats manualment.</p>
+  </div>
+
+  <h2>Flux JDBC</h2>
+  <table>
+    <tr><th>Pas</th><th>Classe</th><th>Acció</th></tr>
+    <tr><td>1</td><td><code>DriverManager</code></td><td>Obrir connexió amb URL+user+pass</td></tr>
+    <tr><td>2</td><td><code>PreparedStatement</code></td><td>Preparar query amb <code>?</code></td></tr>
+    <tr><td>3</td><td><code>setXxx()</code></td><td>Assignar paràmetres (1-indexed)</td></tr>
+    <tr><td>4</td><td><code>executeQuery()</code> / <code>executeUpdate()</code></td><td>Executar</td></tr>
+    <tr><td>5</td><td><code>ResultSet</code></td><td>Iterar resultats (only for SELECT)</td></tr>
+    <tr><td>6</td><td><code>close()</code></td><td>Tancar recursos</td></tr>
+  </table>
+
+  <h2>executeQuery vs executeUpdate</h2>
+  <table>
+    <tr><th>Mètode</th><th>Usat per</th><th>Retorna</th></tr>
+    <tr><td><code>executeQuery()</code></td><td>SELECT</td><td><code>ResultSet</code></td></tr>
+    <tr><td><code>executeUpdate()</code></td><td>INSERT, UPDATE, DELETE</td><td><code>int</code> (files afectades)</td></tr>
+  </table>
+
+  <h2>URL de connexió PostgreSQL</h2>
+  <pre><code><span class="str">"jdbc:postgresql://localhost:5432/nom_bd"</span></code></pre>
+
+  <h2>Transaccions</h2>
+  <p>Per defecte JDBC està en <strong>autocommit=true</strong> (cada query és una transacció). Per agrupar operacions:</p>
+  <pre><code>conn.setAutoCommit(<span class="kw">false</span>);
+<span class="com">// ... operacions ...</span>
+conn.commit();   <span class="com">// o conn.rollback() si hi ha error</span></code></pre>
+</section>
+
+<!-- CODI -->
+<section class="tab-panel" data-page="jdbc" data-tab="codi">
+  <h2>INSERT amb PreparedStatement</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">insertaPista</span>(<span class="typ">Pista</span> p) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">String</span> sql = <span class="str">"INSERT INTO pista(id, nom, dificultat, oberta) VALUES (?,?,?,?)"</span>;
+    <span class="kw">try</span> (<span class="typ">PreparedStatement</span> ps = conn.prepareStatement(sql)) {
+        ps.setString(<span class="num">1</span>, p.getId());
+        ps.setString(<span class="num">2</span>, p.getNom());
+        ps.setString(<span class="num">3</span>, p.getDificultat());
+        ps.setBoolean(<span class="num">4</span>, p.isOberta());
+        ps.executeUpdate();
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+
+  <h2>SELECT i mapejat a objecte</h2>
+  <pre><code><span class="kw">public</span> <span class="typ">Pista</span> <span class="fn">obtePista</span>(<span class="typ">String</span> id) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">String</span> sql = <span class="str">"SELECT * FROM pista WHERE id = ?"</span>;
+    <span class="kw">try</span> (<span class="typ">PreparedStatement</span> ps = conn.prepareStatement(sql)) {
+        ps.setString(<span class="num">1</span>, id);
+        <span class="typ">ResultSet</span> rs = ps.executeQuery();
+        <span class="kw">if</span> (rs.next()) {
+            <span class="kw">return new</span> <span class="typ">Pista</span>(
+                rs.getString(<span class="str">"id"</span>),
+                rs.getString(<span class="str">"nom"</span>),
+                rs.getBoolean(<span class="str">"oberta"</span>)
+            );
+        }
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista no trobada: "</span> + id);
+    } <span class="kw">catch</span> (<span class="typ">GestorExcepcio</span> ge) {
+        <span class="kw">throw</span> ge;
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+
+  <h2>UPDATE</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">actualitzaPista</span>(<span class="typ">Pista</span> p) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">String</span> sql = <span class="str">"UPDATE pista SET nom=?, oberta=? WHERE id=?"</span>;
+    <span class="kw">try</span> (<span class="typ">PreparedStatement</span> ps = conn.prepareStatement(sql)) {
+        ps.setString(<span class="num">1</span>, p.getNom());
+        ps.setBoolean(<span class="num">2</span>, p.isOberta());
+        ps.setString(<span class="num">3</span>, p.getId());  <span class="com">// la clau va al final</span>
+        <span class="kw">int</span> files = ps.executeUpdate();
+        <span class="kw">if</span> (files == <span class="num">0</span>) <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista no trobada"</span>);
+    } <span class="kw">catch</span> (<span class="typ">GestorExcepcio</span> ge) { <span class="kw">throw</span> ge; }
+      <span class="kw">catch</span> (<span class="typ">Exception</span> e)   { <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage()); }
+}</code></pre>
+
+  <h2>DELETE</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">eliminaPista</span>(<span class="typ">String</span> id) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">String</span> sql = <span class="str">"DELETE FROM pista WHERE id = ?"</span>;
+    <span class="kw">try</span> (<span class="typ">PreparedStatement</span> ps = conn.prepareStatement(sql)) {
+        ps.setString(<span class="num">1</span>, id);
+        <span class="kw">int</span> files = ps.executeUpdate();
+        <span class="kw">if</span> (files == <span class="num">0</span>) <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista no trobada"</span>);
+    } <span class="kw">catch</span> (<span class="typ">GestorExcepcio</span> ge) { <span class="kw">throw</span> ge; }
+      <span class="kw">catch</span> (<span class="typ">Exception</span> e)   { <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage()); }
+}</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="jdbc" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error — EAC2</div>
+    <strong>Copy-paste error: SQL incorrecte al mètode equivocat</strong>
+    <p>Copiar el <code>SELECT *</code> al mètode <code>eliminaPista()</code> en lloc de <code>DELETE</code>. El mètode no falla però no esborra res. Detectar: verificar que l'SQL del mètode és coherent amb el seu nom.</p>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic</div>
+    <strong>Paràmetres 1-indexed, no 0-indexed</strong>
+    <pre><code><span class="com">// ❌ MAL — els paràmetres ? comencen en 1, no en 0</span>
+ps.setString(<span class="num">0</span>, id);
+
+<span class="com">// ✅ BÉ</span>
+ps.setString(<span class="num">1</span>, id);</code></pre>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic</div>
+    <strong>Usar <code>executeQuery()</code> per a INSERT/UPDATE/DELETE</strong>
+    <p><code>executeQuery()</code> és només per a SELECT. Per a modificacions cal <code>executeUpdate()</code> que retorna un int amb les files afectades.</p>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Trampa clàssica</div>
+    <strong>No comprovar si el ResultSet té resultats</strong>
+    <pre><code><span class="com">// ❌ MAL — si no hi ha resultats, rs.getString() llança excepció</span>
+<span class="typ">ResultSet</span> rs = ps.executeQuery();
+<span class="kw">return new</span> <span class="typ">Pista</span>(rs.getString(<span class="str">"id"</span>), ...);
+
+<span class="com">// ✅ BÉ</span>
+<span class="kw">if</span> (rs.next()) {
+    <span class="kw">return new</span> <span class="typ">Pista</span>(rs.getString(<span class="str">"id"</span>), ...);
+}
+<span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"No trobat"</span>);</code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="jdbc" data-tab="quiz">
+  <h2>Mini quiz — JDBC</h2>
+  <div class="quiz-container" id="quiz-jdbc"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qJdbc = [
+  {
+    q: "Quin mètode s'usa per executar un <code>DELETE</code> amb PreparedStatement?",
+    opts: ["<code>executeQuery()</code>", "<code>execute()</code>", "<code>executeUpdate()</code>", "<code>executeDelete()</code>"],
+    correct: 2,
+    explanation: "executeUpdate() s'usa per INSERT, UPDATE i DELETE. Retorna int (files afectades). executeQuery() és NOMÉS per SELECT."
+  },
+  {
+    q: "El primer paràmetre <code>?</code> d'un PreparedStatement s'assigna amb índex...",
+    opts: ["0", "1", "Depèn de la BD", "Depèn del driver"],
+    correct: 1,
+    explanation: "Els paràmetres ? en JDBC estan indexats des d'1, no des de 0. ps.setString(1, valor) assigna el primer ?."
+  },
+  {
+    q: "Quin és el comportament per defecte de JDBC respecte les transaccions?",
+    opts: [
+      "autocommit=false — cal fer commit manual",
+      "autocommit=true — cada query és una transacció",
+      "No hi ha transaccions per defecte",
+      "Depèn del driver PostgreSQL"
+    ],
+    correct: 1,
+    explanation: "Per defecte JDBC té autocommit=true: cada operació es fa commit automàticament. Per gestionar transaccions manuals cal conn.setAutoCommit(false)."
+  },
+  {
+    q: "Com es detecta si un <code>UPDATE</code> no ha trobat el registre?",
+    opts: [
+      "Llança automàticament una excepció",
+      "Comprovant que <code>executeUpdate()</code> retorna 0",
+      "Comprovant que <code>ResultSet</code> és buit",
+      "El driver PostgreSQL llança <code>NotFoundException</code>"
+    ],
+    correct: 1,
+    explanation: "executeUpdate() retorna el nombre de files afectades. Si retorna 0, vol dir que cap registre coincideix amb la condició WHERE → cal llançar GestorExcepcio manualment."
+  },
+  {
+    q: "Quina URL és correcta per connectar a PostgreSQL local a la BD 'eac2'?",
+    opts: [
+      "<code>postgresql://localhost/eac2</code>",
+      "<code>jdbc:postgres://localhost:5432/eac2</code>",
+      "<code>jdbc:postgresql://localhost:5432/eac2</code>",
+      "<code>jdbc:postgresql:eac2</code>"
+    ],
+    correct: 2,
+    explanation: "El format correcte és jdbc:postgresql://host:port/nom_bd. El prefix 'jdbc:' és obligatori i el driver és 'postgresql' (no 'postgres')."
+  },
+  {
+    q: "Quin problema té aquest codi? <code>ResultSet rs = ps.executeQuery(); return new Pista(rs.getString(\"id\"), ...);</code>",
+    opts: [
+      "executeQuery() no existeix en PreparedStatement",
+      "No es comprova rs.next() abans de llegir — pot llançar excepció si no hi ha resultats",
+      "rs.getString() necessita índex numèric, no nom de columna",
+      "Cap, és correcte"
+    ],
+    correct: 1,
+    explanation: "Cal cridar rs.next() per avançar al primer registre. Si la query no retorna resultats i no es comprova, rs.getString() llança SQLException."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-jdbc', qJdbc);
+});
+</script>
+</body>
+</html>

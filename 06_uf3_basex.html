@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF3 · BaseX + XQuery — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>BaseX + XQuery / XQUF</h1>
+  <span class="uf-badge">UF3 · 06</span>
+</header>
+
+<nav class="tab-nav" data-page="basex">
+  <button class="tab-btn" data-tab="teoria">Teoria BD Documentals</button>
+  <button class="tab-btn" data-tab="xquery">XQuery / XQUF</button>
+  <button class="tab-btn" data-tab="java">Codi Java (XQJ)</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="basex" data-tab="teoria">
+  <div class="hero-card">
+    <h2>Bases de dades documentals</h2>
+    <p>Les BD documentals emmagatzemen documents semi-estructurats (XML, JSON) com a unitat atòmica, en lloc de files i columnes. BaseX és una BD XML nativa (NXD).</p>
+  </div>
+
+  <h2>Definicions clau</h2>
+  <table>
+    <tr><th>Terme</th><th>Definició</th></tr>
+    <tr><td><strong>BD XML nativa (NXD)</strong></td><td>BD dissenyada específicament per emmagatzemar i consultar XML. Preserva l'estructura, l'ordre i els atributs originals del document. Model intern basat en nodes XML.</td></tr>
+    <tr><td><strong>BD XML enabled</strong></td><td>BD relacional amb extensions per guardar XML com a camp (p.ex. PostgreSQL amb tipus XML). No és una NXD.</td></tr>
+    <tr><td><strong>Col·lecció</strong></td><td>Conjunt de documents XML dins d'una BD BaseX. Equivalent aproximat a una taula, però flexible en estructura.</td></tr>
+    <tr><td><strong>Document</strong></td><td>Un fitxer XML dins d'una col·lecció. Unitat d'emmagatzematge.</td></tr>
+  </table>
+
+  <h2>3 criteris d'una BD XML nativa (NXD)</h2>
+  <div class="card info">
+    <div class="card-label">Definició formal (probable a la PAF)</div>
+    Una BD és XML nativa si compleix els tres criteris:
+    <ol style="margin-top:10px;padding-left:20px">
+      <li style="margin-bottom:6px"><strong>Model lògic basat en XML:</strong> el model intern de dades és el document XML (o el node XML), no la fila/columna.</li>
+      <li style="margin-bottom:6px"><strong>Emmagatzematge i recuperació fidels:</strong> el document XML es pot recuperar exactament com es va inserir (preservant ordre, atributs, comentaris…).</li>
+      <li style="margin-bottom:6px"><strong>Independència del model físic:</strong> la implementació física interna pot variar (RDBMS, fitxers, índexs propis) sense afectar el model lògic.</li>
+    </ol>
+  </div>
+
+  <h2>BD Relacional vs BD Documental</h2>
+  <table>
+    <tr><th>Característica</th><th>Relacional</th><th>Documental (NXD)</th></tr>
+    <tr><td>Estructura</td><td>Esquema fix (taules, columnes)</td><td>Semi-estructurada, flexible</td></tr>
+    <tr><td>Unitat</td><td>Fila</td><td>Document (XML/JSON)</td></tr>
+    <tr><td>Consulta</td><td>SQL</td><td>XQuery, XPath</td></tr>
+    <tr><td>Relacions</td><td>Claus foranes, JOINs</td><td>Anidament, referències XLink</td></tr>
+    <tr><td>Schema</td><td>Obligatori</td><td>Opcional (schema-less)</td></tr>
+    <tr><td>Escalabilitat</td><td>Vertical (hardware)</td><td>Horitzontal (distribució)</td></tr>
+    <tr><td>Ús típic</td><td>ERP, transaccions</td><td>Catàlegs, documents, logs</td></tr>
+  </table>
+
+  <h2>Quan usar BD documental en lloc de relacional</h2>
+  <ul>
+    <li>Dades amb estructura variable o jerarquies profundes</li>
+    <li>Documents que es llegeixen/escriuen com a unitat</li>
+    <li>Integració amb sistemes que ja produeixen XML/JSON</li>
+    <li>Esquema que canvia freqüentment</li>
+  </ul>
+</section>
+
+<!-- XQUERY -->
+<section class="tab-panel" data-page="basex" data-tab="xquery">
+  <h2>XQuery — FLWOR</h2>
+  <p>La estructura bàsica de consulta XQuery. <strong>FLWOR</strong> = For, Let, Where, Order by, Return.</p>
+  <pre><code><span class="xq-kw">for</span> <span class="xq-var">$p</span> <span class="xq-kw">in</span> <span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes/pista
+<span class="xq-kw">where</span> <span class="xq-var">$p</span>/remontador = <span class="xq-str">"Telecabina Nord"</span>
+<span class="xq-kw">order by</span> <span class="xq-var">$p</span>/nom <span class="xq-kw">ascending</span>
+<span class="xq-kw">return</span> <span class="xq-var">$p</span></code></pre>
+
+  <h2>Consultes habituals</h2>
+  <pre><code><span class="xq-com">(: Totes les pistes :)</span>
+<span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes/pista
+
+<span class="xq-com">(: Pista per id :)</span>
+<span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes/pista[@id = <span class="xq-str">"P001"</span>]
+
+<span class="xq-com">(: Comptar pistes — per verificar si existeix un element :)</span>
+<span class="xq-fn">count</span>(<span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes/pista[@id = <span class="xq-str">"P001"</span>])
+
+<span class="xq-com">(: Pistes obertes :)</span>
+<span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes/pista[oberta = <span class="xq-str">"true"</span>]</code></pre>
+
+  <h2>XQUF — Modificació</h2>
+  <table>
+    <tr><th>Operació</th><th>Sintaxi</th></tr>
+    <tr><td>Inserir node fill</td><td><code>insert node &lt;pista&gt;...&lt;/pista&gt; into /pistes</code></td></tr>
+    <tr><td>Esborrar node</td><td><code>delete node /pistes/pista[@id="P001"]</code></td></tr>
+    <tr><td>Reemplaçar valor</td><td><code>replace value of node /pistes/pista[@id="P001"]/nom with "Nova"</code></td></tr>
+    <tr><td>Reemplaçar node</td><td><code>replace node /pistes/pista[@id="P001"] with &lt;pista&gt;...&lt;/pista&gt;</code></td></tr>
+  </table>
+
+  <h2>Insert complet</h2>
+  <pre><code><span class="xq-kw">insert node</span>
+  &lt;<span class="xml-tag">pista</span> <span class="xml-attr">id</span>=<span class="xml-val">"P001"</span> <span class="xml-attr">tipus</span>=<span class="xml-val">"alpina"</span>&gt;
+    &lt;<span class="xml-tag">nom</span>&gt;Pista Nord&lt;/<span class="xml-tag">nom</span>&gt;
+    &lt;<span class="xml-tag">remontador</span>&gt;Telecabina Nord&lt;/<span class="xml-tag">remontador</span>&gt;
+    &lt;<span class="xml-tag">oberta</span>&gt;true&lt;/<span class="xml-tag">oberta</span>&gt;
+  &lt;/<span class="xml-tag">pista</span>&gt;
+<span class="xq-kw">into</span> <span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes</code></pre>
+
+  <h2>Delete</h2>
+  <pre><code><span class="xq-kw">delete node</span> <span class="xq-fn">doc</span>(<span class="xq-str">"pistes.xml"</span>)/pistes/pista[@id = <span class="xq-str">"P001"</span>]</code></pre>
+</section>
+
+<!-- JAVA -->
+<section class="tab-panel" data-page="basex" data-tab="java">
+  <h2>Connexió Java → BaseX (XQJ)</h2>
+  <pre><code><span class="kw">import</span> org.basex.api.client.ClientSession;
+
+<span class="com">// Port per defecte de BaseX: 1984</span>
+<span class="typ">ClientSession</span> session = <span class="kw">new</span> <span class="typ">ClientSession</span>(
+    <span class="str">"localhost"</span>, <span class="num">1984</span>, <span class="str">"admin"</span>, <span class="str">"admin"</span>
+);</code></pre>
+
+  <h2>executeQuery vs execute</h2>
+  <div class="card warn">
+    <div class="card-label">Diferència crítica</div>
+    <table style="margin-top:8px">
+      <tr><th>Mètode</th><th>Usat per</th><th>Retorna</th></tr>
+      <tr><td><code>session.execute(query)</code></td><td>XQUF (insert, delete, replace)</td><td><code>String</code> (info o buit)</td></tr>
+      <tr><td><code>session.query(xquery).execute()</code></td><td>XQuery SELECT (FLWOR)</td><td><code>String</code> amb XML resultant</td></tr>
+    </table>
+  </div>
+
+  <h2>INSERT des de Java</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">inserirPista</span>(<span class="typ">Pista</span> p) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="com">// Verificar que no existeixi ja</span>
+    <span class="typ">String</span> checkQuery = <span class="str">"count(doc('pistes.xml')/pistes/pista[@id='"</span> + p.getId() + <span class="str">"'])"</span>;
+    <span class="typ">String</span> count = session.query(checkQuery).execute();
+    <span class="kw">if</span> (<span class="typ">Integer</span>.parseInt(count.trim()) > <span class="num">0</span>) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista ja existeix: "</span> + p.getId());
+    }
+
+    <span class="typ">String</span> xquf = <span class="str">"insert node "</span> +
+        <span class="str">"&lt;pista id='"</span> + p.getId() + <span class="str">"' tipus='"</span> + p.getTipus() + <span class="str">"'&gt;"</span> +
+        <span class="str">"&lt;nom&gt;"</span> + p.getNom() + <span class="str">"&lt;/nom&gt;"</span> +
+        <span class="str">"&lt;remontador&gt;"</span> + p.getRemontador() + <span class="str">"&lt;/remontador&gt;"</span> +
+        <span class="str">"&lt;oberta&gt;"</span> + p.isOberta() + <span class="str">"&lt;/oberta&gt;"</span> +
+        <span class="str">"&lt;/pista&gt; into doc('pistes.xml')/pistes"</span>;
+
+    <span class="kw">try</span> {
+        session.execute(<span class="str">"XQUERY "</span> + xquf);
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+
+  <h2>DELETE des de Java</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">eliminarPista</span>(<span class="typ">String</span> id) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="com">// Verificar que existeixi</span>
+    <span class="typ">String</span> count = session.query(
+        <span class="str">"count(doc('pistes.xml')/pistes/pista[@id='"</span> + id + <span class="str">"'])"</span>
+    ).execute();
+    <span class="kw">if</span> (<span class="typ">Integer</span>.parseInt(count.trim()) == <span class="num">0</span>) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista no trobada: "</span> + id);
+    }
+
+    <span class="typ">String</span> xquf = <span class="str">"delete node doc('pistes.xml')/pistes/pista[@id='"</span> + id + <span class="str">"']"</span>;
+    <span class="kw">try</span> {
+        session.execute(<span class="str">"XQUERY "</span> + xquf);
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+
+  <h2>SELECT (FLWOR) des de Java</h2>
+  <pre><code><span class="kw">public</span> <span class="typ">String</span> <span class="fn">obtePerRemontador</span>(<span class="typ">String</span> remontador) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">String</span> xq = <span class="str">"for $p in doc('pistes.xml')/pistes/pista "</span> +
+                <span class="str">"where $p/remontador = '"</span> + remontador + <span class="str">"' "</span> +
+                <span class="str">"return $p"</span>;
+    <span class="kw">try</span> {
+        <span class="kw">return</span> session.query(xq).execute();
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="basex" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error crític — EAC3</div>
+    <strong>Usar <code>executeQuery()</code> per a XQUF (insert/delete)</strong>
+    <p>Les operacions XQUF (modificació) s'han d'executar amb <code>session.execute("XQUERY " + xquf)</code>, no amb <code>session.query(...).execute()</code>. Usar el mètode incorrecte pot no donar error però no fa la modificació.</p>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic</div>
+    <strong>No comprovar existència abans d'inserir / esborrar</strong>
+    <p>L'enunciat demana llançar <code>GestorExcepcio</code> si la pista ja existeix (insert) o no existeix (delete). Cal fer un <code>count()</code> previ.</p>
+    <pre><code><span class="com">// Patró: usar count() per verificar existència</span>
+<span class="typ">String</span> n = session.query(
+    <span class="str">"count(doc('pistes.xml')/pistes/pista[@id='"</span> + id + <span class="str">"'])"</span>
+).execute();
+<span class="kw">if</span> (<span class="typ">Integer</span>.parseInt(n.trim()) > <span class="num">0</span>) { <span class="com">// existeix</span> }</code></pre>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Recordatori — port</div>
+    <strong>Port de BaseX: 1984</strong>
+    <p>No confondre amb el 5432 (PostgreSQL) ni el 8080 (HTTP). El port per defecte del servidor BaseX és <code>1984</code>.</p>
+  </div>
+
+  <div class="card info">
+    <div class="card-label">Sintaxi XQuery</div>
+    <strong>Comentaris XQuery: <code>(: comentari :)</code></strong>
+    <p>No és <code>//</code> ni <code>/* */</code>. Els comentaris XQuery van entre <code>(:</code> i <code>:)</code>.</p>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="basex" data-tab="quiz">
+  <h2>Mini quiz — BaseX + XQuery</h2>
+  <div class="quiz-container" id="quiz-basex"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qBasex = [
+  {
+    q: "Quin port usa el servidor BaseX per defecte?",
+    opts: ["5432", "8080", "3306", "1984"],
+    correct: 3,
+    explanation: "BaseX usa el port 1984 per defecte. No confondre amb PostgreSQL (5432) ni amb HTTP (8080)."
+  },
+  {
+    q: "Quina és la diferència entre una BD XML nativa (NXD) i una BD XML-enabled?",
+    opts: [
+      "NXD usa XQuery, XML-enabled usa SQL",
+      "NXD té el model intern basat en XML; XML-enabled és una BD relacional amb suport XML afegit",
+      "No hi ha diferència, són sinònims",
+      "NXD és més ràpida, XML-enabled és més segura"
+    ],
+    correct: 1,
+    explanation: "NXD (Native XML Database) té el model lògic intern basat en XML. XML-enabled és una BD relacional (com PostgreSQL) que pot emmagatzemar XML com a camp, però el model intern segueix sent relacional."
+  },
+  {
+    q: "Quin mètode Java s'usa per executar una operació XQUF (delete node)?",
+    opts: [
+      "<code>session.query(xquf).execute()</code>",
+      "<code>session.executeUpdate(xquf)</code>",
+      "<code>session.execute(\"XQUERY \" + xquf)</code>",
+      "<code>session.modify(xquf)</code>"
+    ],
+    correct: 2,
+    explanation: "Les operacions XQUF de modificació s'executen amb session.execute(\"XQUERY \" + sentència). session.query().execute() és per a consultes XQuery de lectura."
+  },
+  {
+    q: "Com es comprova si ja existeix una pista amb id='P001' a BaseX des de Java?",
+    opts: [
+      "<code>session.query(\"exists(doc('p.xml')/pistes/pista[@id='P001'])\").execute()</code>",
+      "<code>session.query(\"count(doc('p.xml')/pistes/pista[@id='P001'])\").execute()</code>",
+      "<code>session.execute(\"SELECT * FROM pista WHERE id='P001'\")</code>",
+      "<code>session.find(\"P001\")</code>"
+    ],
+    correct: 1,
+    explanation: "El patró estàndard és usar count() i comparar amb 0. exists() també funciona però retorna 'true'/'false' com a String, que cal parsejat diferent."
+  },
+  {
+    q: "Quina sintaxi és correcta per a un comentari en XQuery?",
+    opts: ["<code>// comentari</code>", "<code>/* comentari */</code>", "<code>(: comentari :)</code>", "<code>&lt;!-- comentari --&gt;</code>"],
+    correct: 2,
+    explanation: "Els comentaris XQuery usen la sintaxi (: text :). No és //  ni /* */. Els comentaris <!-- --> són de XML, no de XQuery."
+  },
+  {
+    q: "Quina estructura de consulta XQuery permet filtrar, ordenar i retornar nodes?",
+    opts: ["SELECT-FROM-WHERE", "FLWOR (For, Let, Where, Order by, Return)", "XPATH-FILTER-SORT", "XQL (XML Query Language)"],
+    correct: 1,
+    explanation: "FLWOR és l'estructura de consulta de XQuery equivalent al SELECT de SQL. Significa: For (iterar), Let (assignar), Where (filtrar), Order by (ordenar), Return (retornar)."
+  },
+  {
+    q: "Quin és un criteri que defineix una BD com a XML nativa?",
+    opts: [
+      "Ha de ser de codi obert",
+      "El model lògic intern ha d'estar basat en XML/documents XML",
+      "Ha de suportar transaccions ACID",
+      "Ha de poder executar SQL estàndard"
+    ],
+    correct: 1,
+    explanation: "Un dels tres criteris d'una NXD és que el model lògic intern estigui basat en documents XML (no en files i columnes). Les NXD poden o no ser open source, suportar ACID, etc."
+  },
+  {
+    q: "Quina sentència XQUF insereix un node <code>&lt;pista&gt;</code> dins de <code>/pistes</code>?",
+    opts: [
+      "<code>insert &lt;pista&gt;...&lt;/pista&gt; into doc('p.xml')/pistes</code>",
+      "<code>insert node &lt;pista&gt;...&lt;/pista&gt; into doc('p.xml')/pistes</code>",
+      "<code>add node &lt;pista&gt;...&lt;/pista&gt; to doc('p.xml')/pistes</code>",
+      "<code>append &lt;pista&gt;...&lt;/pista&gt; doc('p.xml')/pistes</code>"
+    ],
+    correct: 1,
+    explanation: "La sintaxi XQUF correcta és 'insert node <element> into <destí>'. Les paraules 'node' i 'into' són obligatòries."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-basex', qBasex);
+});
+</script>
+</body>
+</html>

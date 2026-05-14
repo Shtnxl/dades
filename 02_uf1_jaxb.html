@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF1 · JAXB — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>JAXB — Serialització XML</h1>
+  <span class="uf-badge">UF1 · 02</span>
+</header>
+
+<nav class="tab-nav" data-page="jaxb">
+  <button class="tab-btn" data-tab="teoria">Teoria</button>
+  <button class="tab-btn" data-tab="codi">Exemples de codi</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="jaxb" data-tab="teoria">
+  <div class="hero-card">
+    <h2>JAXB</h2>
+    <p>JAXB (Jakarta XML Binding) converteix objectes Java ↔ XML automàticament mitjançant anotacions. Marshal = Java→XML. Unmarshal = XML→Java.</p>
+  </div>
+
+  <h2>Anotacions principals</h2>
+  <table>
+    <tr><th>Anotació</th><th>A on s'aplica</th><th>Efecte</th></tr>
+    <tr><td><code>@XmlRootElement(name="X")</code></td><td>Classe</td><td>Etiqueta arrel al XML. name és opcional (per defecte: nom de classe en minúscules)</td></tr>
+    <tr><td><code>@XmlElement(name="X")</code></td><td>Camp / getter</td><td>Etiqueta filla. Renombra el camp</td></tr>
+    <tr><td><code>@XmlAttribute(name="X")</code></td><td>Camp / getter</td><td>Atribut XML en lloc d'etiqueta filla</td></tr>
+    <tr><td><code>@XmlTransient</code></td><td>Camp / getter</td><td>Exclou el camp del XML</td></tr>
+    <tr><td><code>@XmlAccessorType</code></td><td>Classe</td><td>Indica si JAXB accedeix per camps o getters</td></tr>
+  </table>
+
+  <h2>Flux marshal / unmarshal</h2>
+  <table>
+    <tr><th>Operació</th><th>Java → ?</th><th>Classe clau</th></tr>
+    <tr><td><strong>Marshal</strong></td><td>Java → XML (escriure)</td><td><code>Marshaller</code></td></tr>
+    <tr><td><strong>Unmarshal</strong></td><td>XML → Java (llegir)</td><td><code>Unmarshaller</code></td></tr>
+  </table>
+
+  <h2>Requisit obligatori: constructor sense arguments</h2>
+  <div class="card bad">
+    <div class="card-label">Error crític</div>
+    JAXB necessita un <strong>constructor sense arguments</strong> per fer unmarshal. Si no existeix, llança <code>UnmarshalException</code>. A Java, si defineixes un constructor amb paràmetres, el per defecte desapareix — cal afegir-lo manualment.
+  </div>
+
+  <h2>Jerarquies: @XmlSeeAlso</h2>
+  <p>Per serialitzar polimorfisme (classe pare → subclasses), cal indicar les subclasses a la classe pare:</p>
+  <pre><code><span class="anno">@XmlRootElement</span>
+<span class="anno">@XmlSeeAlso</span>({<span class="typ">PistaAlpina</span>.<span class="kw">class</span>, <span class="typ">PistaNordica</span>.<span class="kw">class</span>})
+<span class="kw">public abstract class</span> <span class="typ">Pista</span> { ... }</code></pre>
+</section>
+
+<!-- CODI -->
+<section class="tab-panel" data-page="jaxb" data-tab="codi">
+  <h2>Classe amb anotacions JAXB</h2>
+  <pre><code><span class="anno">@XmlRootElement</span>(name = <span class="str">"estacio"</span>)
+<span class="anno">@XmlAccessorType</span>(<span class="typ">XmlAccessType</span>.FIELD)
+<span class="kw">public class</span> <span class="typ">Estacio</span> {
+
+    <span class="anno">@XmlAttribute</span>(name = <span class="str">"id"</span>)
+    <span class="kw">private</span> <span class="typ">String</span> id;
+
+    <span class="anno">@XmlElement</span>(name = <span class="str">"nom-estacio"</span>)
+    <span class="kw">private</span> <span class="typ">String</span> nom;
+
+    <span class="anno">@XmlTransient</span>
+    <span class="kw">private</span> <span class="typ">String</span> secret;  <span class="com">// no apareix al XML</span>
+
+    <span class="anno">@XmlElementWrapper</span>(name = <span class="str">"pistes"</span>)
+    <span class="anno">@XmlElement</span>(name = <span class="str">"pista"</span>)
+    <span class="kw">private</span> <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; pistes;
+
+    <span class="kw">public</span> <span class="fn">Estacio</span>() {}  <span class="com">// ← OBLIGATORI per JAXB</span>
+}</code></pre>
+
+  <h2>XML generat</h2>
+  <pre><code><span class="xml-tag">&lt;estacio</span> <span class="xml-attr">id</span>=<span class="xml-val">"E001"</span><span class="xml-tag">&gt;</span>
+    <span class="xml-tag">&lt;nom-estacio&gt;</span>Baqueira<span class="xml-tag">&lt;/nom-estacio&gt;</span>
+    <span class="xml-tag">&lt;pistes&gt;</span>
+        <span class="xml-tag">&lt;pista&gt;</span>...<span class="xml-tag">&lt;/pista&gt;</span>
+    <span class="xml-tag">&lt;/pistes&gt;</span>
+<span class="xml-tag">&lt;/estacio&gt;</span></code></pre>
+
+  <h2>Marshal (Java → XML)</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">gravarXML</span>(<span class="typ">String</span> fitxer, <span class="typ">Estacio</span> e) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="kw">try</span> {
+        <span class="typ">JAXBContext</span> ctx = <span class="typ">JAXBContext</span>.newInstance(<span class="typ">Estacio</span>.<span class="kw">class</span>);
+        <span class="typ">Marshaller</span> m = ctx.createMarshaller();
+        m.setProperty(<span class="typ">Marshaller</span>.JAXB_FORMATTED_OUTPUT, <span class="kw">true</span>);
+        m.marshal(e, <span class="kw">new</span> <span class="typ">File</span>(fitxer));
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e2) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e2.getMessage());
+    }
+}</code></pre>
+
+  <h2>Unmarshal (XML → Java)</h2>
+  <pre><code><span class="kw">public</span> <span class="typ">Estacio</span> <span class="fn">carregarXML</span>(<span class="typ">String</span> fitxer) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="kw">try</span> {
+        <span class="typ">JAXBContext</span> ctx = <span class="typ">JAXBContext</span>.newInstance(<span class="typ">Estacio</span>.<span class="kw">class</span>);
+        <span class="typ">Unmarshaller</span> u = ctx.createUnmarshaller();
+        <span class="kw">return</span> (<span class="typ">Estacio</span>) u.unmarshal(<span class="kw">new</span> <span class="typ">File</span>(fitxer));
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="jaxb" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error crític — EAC1</div>
+    <strong>Falta el constructor sense arguments</strong>
+    <p>Si la classe té constructor amb paràmetres però no el per defecte, l'unmarshal llança <code>UnmarshalException: unable to create an instance</code>.</p>
+    <pre><code><span class="com">// ❌ MAL — Java elimina el constructor per defecte</span>
+<span class="kw">public class</span> <span class="typ">Pista</span> {
+    <span class="kw">public</span> <span class="fn">Pista</span>(<span class="typ">String</span> id, <span class="typ">String</span> nom) { ... }
+    <span class="com">// no hi ha Pista() → JAXB no pot crear instàncies</span>
+}
+
+<span class="com">// ✅ BÉ</span>
+<span class="kw">public class</span> <span class="typ">Pista</span> {
+    <span class="kw">public</span> <span class="fn">Pista</span>() {}  <span class="com">// obligatori!</span>
+    <span class="kw">public</span> <span class="fn">Pista</span>(<span class="typ">String</span> id, <span class="typ">String</span> nom) { ... }
+}</code></pre>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic</div>
+    <strong>Confondre @XmlElement amb @XmlAttribute</strong>
+    <p><code>@XmlElement</code> genera una etiqueta filla. <code>@XmlAttribute</code> genera un atribut a l'etiqueta del pare. Si l'enunciat mostra <code>&lt;pista id="P1"&gt;</code>, el camp <code>id</code> necessita <code>@XmlAttribute</code>, no <code>@XmlElement</code>.</p>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Trampa — listes</div>
+    <strong>Llista sense @XmlElementWrapper genera etiquetes planes</strong>
+    <pre><code><span class="com">// ❌ sense wrapper → genera &lt;pistes&gt;&lt;pistes&gt;... repetit</span>
+<span class="anno">@XmlElement</span>(name = <span class="str">"pistes"</span>)
+<span class="kw">private</span> <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; pistes;
+
+<span class="com">// ✅ amb wrapper → genera &lt;pistes&gt;&lt;pista&gt;...&lt;/pista&gt;&lt;/pistes&gt;</span>
+<span class="anno">@XmlElementWrapper</span>(name = <span class="str">"pistes"</span>)
+<span class="anno">@XmlElement</span>(name = <span class="str">"pista"</span>)
+<span class="kw">private</span> <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; pistes;</code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="jaxb" data-tab="quiz">
+  <h2>Mini quiz — JAXB</h2>
+  <div class="quiz-container" id="quiz-jaxb"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qJaxb = [
+  {
+    q: "Quina anotació converteix un camp Java en un <strong>atribut XML</strong> (p.ex. <code>&lt;pista id=\"P1\"&gt;</code>)?",
+    opts: ["<code>@XmlElement(name=\"id\")</code>", "<code>@XmlAttribute(name=\"id\")</code>", "<code>@XmlRootElement</code>", "<code>@XmlValue</code>"],
+    correct: 1,
+    explanation: "@XmlAttribute genera un atribut a l'etiqueta del pare. @XmlElement generaria &lt;id&gt;P1&lt;/id&gt; com a etiqueta filla."
+  },
+  {
+    q: "Per fer unmarshal JAXB necessita obligatòriament...",
+    opts: ["Un constructor amb tots els paràmetres", "Un constructor sense arguments", "Getters i setters públics", "La interfície Serializable"],
+    correct: 1,
+    explanation: "JAXB necessita un constructor sense arguments (per defecte) per poder crear instàncies durant l'unmarshal. Si no existeix, llança UnmarshalException."
+  },
+  {
+    q: "Quina és la diferència entre Marshal i Unmarshal?",
+    opts: [
+      "Marshal = XML→Java · Unmarshal = Java→XML",
+      "Marshal = Java→XML · Unmarshal = XML→Java",
+      "Són sinònims, fa el mateix",
+      "Marshal llegeix, Unmarshal valida"
+    ],
+    correct: 1,
+    explanation: "Marshal (com 'marcar/exportar') = Java → XML. Unmarshal = XML → Java (importar/llegir)."
+  },
+  {
+    q: "Per serialitzar una llista com <code>&lt;pistes&gt;&lt;pista&gt;...&lt;/pista&gt;&lt;/pistes&gt;</code>, quines anotacions cal?",
+    opts: [
+      "Només @XmlElement(name=\"pista\")",
+      "@XmlElementWrapper(name=\"pistes\") + @XmlElement(name=\"pista\")",
+      "@XmlList + @XmlElement",
+      "@XmlRootElement(name=\"pistes\") + @XmlElement"
+    ],
+    correct: 1,
+    explanation: "@XmlElementWrapper genera l'etiqueta contenidora (pistes) i @XmlElement defineix el nom de cada element fill (pista)."
+  },
+  {
+    q: "Quina propietat del Marshaller activa el format amb indentació?",
+    opts: [
+      "<code>Marshaller.JAXB_INDENT</code>",
+      "<code>Marshaller.JAXB_FORMATTED_OUTPUT</code>",
+      "<code>Marshaller.JAXB_PRETTY_PRINT</code>",
+      "<code>Marshaller.JAXB_ENCODING</code>"
+    ],
+    correct: 1,
+    explanation: "m.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true) genera el XML amb salts de línia i indentació. Sense aquesta propietat surt tot en una línia."
+  },
+  {
+    q: "Si una classe abstracta <code>Pista</code> té subclasses <code>PistaAlpina</code> i <code>PistaNordica</code>, quina anotació cal afegir a <code>Pista</code> per serialitzar polimorfisme?",
+    opts: [
+      "<code>@XmlSubclass</code>",
+      "<code>@XmlSeeAlso({PistaAlpina.class, PistaNordica.class})</code>",
+      "<code>@XmlInheritance</code>",
+      "No cal cap anotació extra"
+    ],
+    correct: 1,
+    explanation: "@XmlSeeAlso indica a JAXB les subclasses concretes que pot trobar durant la serialització/deserialització de referències polimòrfiques."
+  },
+  {
+    q: "Quina anotació <strong>exclou</strong> un camp de la serialització XML?",
+    opts: ["<code>@XmlIgnore</code>", "<code>@XmlTransient</code>", "<code>@XmlExclude</code>", "<code>@XmlSkip</code>"],
+    correct: 1,
+    explanation: "@XmlTransient marca un camp perquè JAXB l'ignori completament durant marshal i unmarshal."
+  },
+  {
+    q: "Quin és l'ordre correcte per crear un Marshaller?",
+    opts: [
+      "Marshaller → JAXBContext → marshal()",
+      "JAXBContext.newInstance() → createMarshaller() → marshal()",
+      "JAXBFactory.create() → newMarshaller() → write()",
+      "new Marshaller(Estacio.class) → marshal()"
+    ],
+    correct: 1,
+    explanation: "Sempre: 1) JAXBContext.newInstance(Classe.class) → 2) ctx.createMarshaller() → 3) m.marshal(objecte, destí). No hi ha cap constructor directe de Marshaller."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-jaxb', qJaxb);
+});
+</script>
+</body>
+</html>

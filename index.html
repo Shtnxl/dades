@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M06 Accés a Dades — Repàs PAF</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.index-hero {
+  padding: 40px 24px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.index-hero h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.index-hero h1 span { color: var(--accent); }
+.index-hero p { color: var(--text-dim); font-size: 14px; margin-top: 6px; }
+.index-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.index-meta .chip {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.section-label {
+  padding: 16px 24px 4px;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+</style>
+</head>
+<body>
+
+<div class="index-hero">
+  <h1>M06 <span>Accés a Dades</span> — Repàs PAF</h1>
+  <p>DAM · IOC · Curs 2025-2026</p>
+  <div class="index-meta">
+    <span class="chip">⏱ 90 min</span>
+    <span class="chip">4 UFs</span>
+    <span class="chip">+0,5 / −0,125 / 0</span>
+    <span class="chip">IOC — Joan Cervós Escribà</span>
+  </div>
+</div>
+
+<p class="section-label">UF1 — Persistència en fitxers</p>
+<div class="index-grid" style="padding-top:8px;padding-bottom:0">
+  <a class="index-card" href="01_uf1_fitxers.html">
+    <span class="uf-tag">UF1 · 01</span>
+    <h2>Fitxers Java</h2>
+    <p>File, Path, FileFilter, atributs, còpia i moviment</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-01"></div></div>
+  </a>
+  <a class="index-card" href="02_uf1_jaxb.html">
+    <span class="uf-tag">UF1 · 02</span>
+    <h2>JAXB — XML</h2>
+    <p>Anotacions, marshal/unmarshal, jerarquies</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-02"></div></div>
+  </a>
+  <a class="index-card" href="03_uf1_gson.html">
+    <span class="uf-tag">UF1 · 03</span>
+    <h2>Gson — JSON</h2>
+    <p>@SerializedName, GsonBuilder, adaptadors</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-03"></div></div>
+  </a>
+</div>
+
+<p class="section-label">UF2 — Persistència en BD relacionals</p>
+<div class="index-grid" style="padding-top:8px;padding-bottom:0">
+  <a class="index-card" href="04_uf2_jdbc.html">
+    <span class="uf-tag">UF2 · 04</span>
+    <h2>JDBC directe</h2>
+    <p>Connection, PreparedStatement, ResultSet, transaccions</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-04"></div></div>
+  </a>
+  <a class="index-card" href="05_uf2_jpa.html">
+    <span class="uf-tag">UF2 · 05</span>
+    <h2>JPA — EclipseLink</h2>
+    <p>Entitats, herència SINGLE_TABLE, JPQL, relacions</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-05"></div></div>
+  </a>
+</div>
+
+<p class="section-label">UF3 — Persistència en BD documentals</p>
+<div class="index-grid" style="padding-top:8px;padding-bottom:0">
+  <a class="index-card" href="06_uf3_basex.html">
+    <span class="uf-tag">UF3 · 06</span>
+    <h2>BaseX + XQuery / XQUF</h2>
+    <p>BD XML natives, consultes, modificació, teoria general</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-06"></div></div>
+  </a>
+</div>
+
+<p class="section-label">UF4 — Persistència amb frameworks</p>
+<div class="index-grid" style="padding-top:8px;padding-bottom:0">
+  <a class="index-card" href="07_uf4_spring.html">
+    <span class="uf-tag">UF4 · 07</span>
+    <h2>Spring Data JPA + Lombok</h2>
+    <p>Repositoris, @Query, @Modifying, derived queries</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-07"></div></div>
+  </a>
+</div>
+
+<p class="section-label">Pràctica i simulacres</p>
+<div class="index-grid" style="padding-top:8px">
+  <a class="index-card" href="08_analisi_codi.html">
+    <span class="uf-tag">TOTS · 08</span>
+    <h2>Anàlisi de codi</h2>
+    <p>«Què fa aquest fragment?» — exercicis tipus PAF</p>
+    <div class="progress-bar"><div class="progress-fill" id="prog-08"></div></div>
+  </a>
+  <a class="index-card" href="09_simulacre.html" style="border-color:var(--accent)">
+    <span class="uf-tag" style="color:var(--accent2)">SIMULACRE · 09</span>
+    <h2>Simulacre PAF</h2>
+    <p>2 simulacres complets + repàs aleatori · fórmula IOC</p>
+    <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--accent2)"></div></div>
+  </a>
+</div>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', updateScoreUI);
+</script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulacre PAF — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>Simulacre PAF</h1>
+  <span class="uf-badge">SIMULACRE · 09</span>
+</header>
+
+<nav class="tab-nav" data-page="sim">
+  <button class="tab-btn" data-tab="intro">Inici</button>
+  <button class="tab-btn" data-tab="sim1">Simulacre A</button>
+  <button class="tab-btn" data-tab="sim2">Simulacre B</button>
+  <button class="tab-btn" data-tab="repas">Repàs ràpid (15)</button>
+</nav>
+
+<!-- INTRO -->
+<section class="tab-panel" data-page="sim" data-tab="intro">
+  <div class="hero-card">
+    <h2>Com funcionen els simulacres</h2>
+    <p>Cada simulacre és independent. Les preguntes es barregen aleatòriament en cada intent.</p>
+  </div>
+
+  <div class="card info">
+    <div class="card-label">Fórmula de puntuació IOC</div>
+    <strong>Nota = (Correctes × 0,5) − (Incorrectes × 0,125)</strong><br>
+    Les respostes en blanc no puntuen ni resten. Si tens dubtes, és millor deixar en blanc que arriscar.
+  </div>
+
+  <table>
+    <tr><th></th><th>Simulacre A</th><th>Simulacre B</th><th>Repàs ràpid</th></tr>
+    <tr><td>Preguntes</td><td>8</td><td>8</td><td>15</td></tr>
+    <tr><td>Temps</td><td>15 min</td><td>15 min</td><td>20 min</td></tr>
+    <tr><td>Temàtica</td><td>Barreja UF1+UF2</td><td>Barreja UF3+UF4</td><td>Totes les UFs</td></tr>
+  </table>
+
+  <p style="margin-top:16px">Fes servir les pestanyes de dalt per accedir a cada simulacre. Les preguntes es mostren d'una en una per simular millor les condicions de la PAF.</p>
+</section>
+
+<!-- SIMULACRE A -->
+<section class="tab-panel" data-page="sim" data-tab="sim1">
+  <div id="sim-a-container"></div>
+</section>
+
+<!-- SIMULACRE B -->
+<section class="tab-panel" data-page="sim" data-tab="sim2">
+  <div id="sim-b-container"></div>
+</section>
+
+<!-- REPÀS RÀPID -->
+<section class="tab-panel" data-page="sim" data-tab="repas">
+  <div id="sim-r-container"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════
+// BANC DE PREGUNTES — 35 preguntes, totes les UFs
+// ═══════════════════════════════════════════════════════════
+const BANK = [
+
+  // ── UF1 FITXERS ─────────────────────────────────────────
+  {
+    uf: 1,
+    q: "Quin valor retorna <code>f.length()</code> si es crida <strong>després</strong> de <code>Files.move(f.toPath(), dst)</code>?",
+    opts: ["El tamany original del fitxer", "0", "−1", "Llança IOException"],
+    correct: 1,
+    explanation: "Un cop mogut, el fitxer ja no existeix a la ruta original. f.length() retorna 0. Cal llegir la mida ABANS de moure'l."
+  },
+  {
+    uf: 1,
+    q: "Quin mètode retorna <code>null</code> (no un array buit) si el path no és un directori?",
+    opts: ["<code>File.list()</code>", "<code>Files.list()</code>", "<code>File.listFiles()</code>", "<code>File.listFiles(filter)</code>"],
+    correct: 2,
+    explanation: "File.listFiles() retorna null si el File no és un directori o si hi ha un error d'E/S. Cal comprovar if (fitxers != null) abans d'iterar."
+  },
+  {
+    uf: 1,
+    q: "Quina opció evita <code>FileAlreadyExistsException</code> en <code>Files.move()</code>?",
+    opts: ["<code>LinkOption.NOFOLLOW_LINKS</code>", "<code>StandardCopyOption.ATOMIC_MOVE</code>", "<code>StandardCopyOption.REPLACE_EXISTING</code>", "No és possible evitar-ho"],
+    correct: 2,
+    explanation: "StandardCopyOption.REPLACE_EXISTING sobreescriu el fitxer de destí si ja existeix. Sense aquesta opció, Files.move() llança FileAlreadyExistsException."
+  },
+  {
+    uf: 1,
+    q: "Quin import és necessari per usar <code>Files</code>, <code>Path</code> i <code>StandardCopyOption</code>?",
+    opts: ["<code>java.io.*</code>", "<code>java.nio.*</code>", "<code>java.nio.file.*</code>", "<code>java.util.Files</code>"],
+    correct: 2,
+    explanation: "Files, Path, Paths i StandardCopyOption estan a java.nio.file.*. java.io.* conté File, FileFilter, etc."
+  },
+
+  // ── UF1 JAXB ─────────────────────────────────────────────
+  {
+    uf: 1,
+    q: "JAXB fa unmarshal d'un XML. La classe no té constructor sense arguments. Qué passa?",
+    opts: [
+      "Crea l'objecte amb valors null",
+      "Llança <code>UnmarshalException</code>",
+      "Usa el constructor amb paràmetres si en té un",
+      "Llança <code>InstantiationException</code>"
+    ],
+    correct: 1,
+    explanation: "JAXB necessita obligatòriament un constructor sense arguments per crear instàncies. Si no existeix, l'unmarshal falla amb UnmarshalException."
+  },
+  {
+    uf: 1,
+    q: "Per serialitzar <code>&lt;pista id=\"P1\"&gt;&lt;nom&gt;...&lt;/nom&gt;&lt;/pista&gt;</code>, el camp <code>id</code> necessita:",
+    opts: ["<code>@XmlElement(name=\"id\")</code>", "<code>@XmlAttribute(name=\"id\")</code>", "<code>@XmlValue</code>", "<code>@XmlTransient</code>"],
+    correct: 1,
+    explanation: "@XmlAttribute genera un atribut XML (id=\"P1\" dins l'etiqueta). @XmlElement generaria <id>P1</id> com a etiqueta filla."
+  },
+  {
+    uf: 1,
+    q: "Per serialitzar una llista com <code>&lt;pistes&gt;&lt;pista&gt;...&lt;/pista&gt;&lt;/pistes&gt;</code>, cal:",
+    opts: [
+      "Només <code>@XmlElement(name=\"pista\")</code>",
+      "<code>@XmlElementWrapper(name=\"pistes\")</code> + <code>@XmlElement(name=\"pista\")</code>",
+      "<code>@XmlList</code> + <code>@XmlElement</code>",
+      "<code>@XmlRootElement(name=\"pistes\")</code>"
+    ],
+    correct: 1,
+    explanation: "@XmlElementWrapper genera l'etiqueta contenidora i @XmlElement defineix el nom de cada element fill."
+  },
+  {
+    uf: 1,
+    q: "Quina propietat del <code>Marshaller</code> activa el format XML amb indentació?",
+    opts: ["<code>JAXB_INDENT</code>", "<code>JAXB_FORMATTED_OUTPUT</code>", "<code>JAXB_PRETTY_PRINT</code>", "<code>JAXB_ENCODING</code>"],
+    correct: 1,
+    explanation: "m.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true) genera el XML amb salts de línia i indentació llegible."
+  },
+
+  // ── UF1 GSON ─────────────────────────────────────────────
+  {
+    uf: 1,
+    q: "Quina anotació Gson permet que el camp <code>nomEstacio</code> aparegui com <code>\"nom-estacio\"</code> al JSON?",
+    opts: ["<code>@JsonProperty</code>", "<code>@XmlElement</code>", "<code>@SerializedName(\"nom-estacio\")</code>", "<code>@GsonField</code>"],
+    correct: 2,
+    explanation: "@SerializedName és l'anotació pròpia de Gson per renombrar camps. @JsonProperty és de Jackson."
+  },
+  {
+    uf: 1,
+    q: "Per deserialitzar <code>List&lt;Pista&gt;</code> amb Gson, cal usar:",
+    opts: [
+      "<code>gson.fromJson(fr, List.class)</code>",
+      "<code>new TypeToken&lt;List&lt;Pista&gt;&gt;(){}.getType()</code>",
+      "<code>gson.fromJson(fr, Pista[].class)</code>",
+      "No cal res especial"
+    ],
+    correct: 1,
+    explanation: "TypeToken preserva el tipus genèric en runtime (evita el type erasure de Java). Sense ell, Gson deserialitza com List<LinkedTreeMap>."
+  },
+  {
+    uf: 1,
+    q: "Com s'exclou un camp de la serialització Gson sense anotació?",
+    opts: ["<code>@GsonIgnore</code>", "<code>@Transient</code>", "Modificador <code>transient</code>", "<code>@XmlTransient</code>"],
+    correct: 2,
+    explanation: "El modificador Java 'transient' indica a Gson que ignori el camp. No és cap anotació, és una paraula clau del llenguatge."
+  },
+
+  // ── UF2 JDBC ─────────────────────────────────────────────
+  {
+    uf: 2,
+    q: "El primer paràmetre <code>?</code> d'un <code>PreparedStatement</code> s'assigna amb índex:",
+    opts: ["0", "1", "Depèn del driver", "Depèn del tipus de dada"],
+    correct: 1,
+    explanation: "JDBC indexa els paràmetres des d'1. ps.setString(0, ...) llança SQLException: parameter index out of range."
+  },
+  {
+    uf: 2,
+    q: "Quin mètode s'usa per executar un <code>DELETE</code> amb <code>PreparedStatement</code>?",
+    opts: ["<code>executeQuery()</code>", "<code>executeDelete()</code>", "<code>executeUpdate()</code>", "<code>execute()</code>"],
+    correct: 2,
+    explanation: "executeUpdate() s'usa per INSERT, UPDATE i DELETE. Retorna el nombre de files afectades. executeQuery() és EXCLUSIVAMENT per a SELECT."
+  },
+  {
+    uf: 2,
+    q: "Com detectes que un <code>UPDATE</code> no ha trobat el registre a JDBC?",
+    opts: [
+      "Llança automàticament <code>NotFoundException</code>",
+      "El <code>ResultSet</code> retorna buit",
+      "<code>executeUpdate()</code> retorna 0",
+      "El driver PostgreSQL avisa amb un <code>warning</code>"
+    ],
+    correct: 2,
+    explanation: "executeUpdate() retorna el nombre de files afectades. Si retorna 0, cap fila ha coincidit amb el WHERE. Cal llançar GestorExcepcio manualment."
+  },
+
+  // ── UF2 JPA ─────────────────────────────────────────────
+  {
+    uf: 2,
+    q: "En JPA amb <code>SINGLE_TABLE</code>, quina anotació va a <strong>cada subclasse</strong>?",
+    opts: ["<code>@Inheritance</code>", "<code>@DiscriminatorColumn</code>", "<code>@DiscriminatorValue</code>", "<code>@MappedSuperclass</code>"],
+    correct: 2,
+    explanation: "@DiscriminatorValue va a cada subclasse i defineix el valor que apareixerà a la columna discriminadora per identificar el tipus."
+  },
+  {
+    uf: 2,
+    q: "JPQL usa noms de...",
+    opts: ["Columnes de la BD (snake_case)", "Atributs Java (camelCase)", "Taules de la BD", "Getters de la classe"],
+    correct: 1,
+    explanation: "JPQL treballa amb el model Java. L'atribut Java pot dir-se 'nomPista' mentre la columna SQL és 'nom_pista'. JPQL usa sempre el nom Java."
+  },
+  {
+    uf: 2,
+    q: "Quin error provoca un <code>hashCode()</code> que usa l'objecte relacionat complet en una relació bidireccional?",
+    opts: ["<code>NullPointerException</code>", "<code>StackOverflowError</code>", "<code>ClassCastException</code>", "<code>LazyInitializationException</code>"],
+    correct: 1,
+    explanation: "La crida circular entre hashCode() de les dues entitats (Pista → Estacio → List<Pista> → ...) provoca recursivitat infinita → StackOverflowError."
+  },
+  {
+    uf: 2,
+    q: "Per evitar el <code>StackOverflowError</code> en <code>hashCode()</code>, cal:",
+    opts: [
+      "No implementar hashCode() a les entitats JPA",
+      "Usar <code>@Transient</code> a la relació",
+      "Usar el <code>.getId()</code> de l'entitat relacionada, no l'objecte sencer",
+      "Eliminar la relació bidireccional"
+    ],
+    correct: 2,
+    explanation: "La solució canònica és: return Objects.hash(id, estacio != null ? estacio.getId() : null). S'usa l'ID, no l'objecte, per trencar la recursivitat."
+  },
+
+  // ── UF3 BASEX ────────────────────────────────────────────
+  {
+    uf: 3,
+    q: "Quin port usa BaseX per defecte?",
+    opts: ["5432", "8080", "3306", "1984"],
+    correct: 3,
+    explanation: "BaseX usa el port 1984 per defecte. No confondre amb PostgreSQL (5432), MySQL (3306) o HTTP (8080)."
+  },
+  {
+    uf: 3,
+    q: "Quina característica defineix una BD XML nativa (NXD)?",
+    opts: [
+      "Ha de ser de codi obert",
+      "El model lògic intern està basat en documents XML",
+      "Ha de suportar SQL:2011",
+      "Ha de guardar els documents en format binari"
+    ],
+    correct: 1,
+    explanation: "Una NXD té el model lògic intern basat en XML/documents. Això la diferencia de les BD XML-enabled, que emmagatzemen XML com a camp en una BD relacional."
+  },
+  {
+    uf: 3,
+    q: "Quin mètode Java s'usa per executar <code>delete node</code> (XQUF) a BaseX?",
+    opts: [
+      "<code>session.query(xquf).execute()</code>",
+      "<code>session.executeUpdate(xquf)</code>",
+      "<code>session.execute(\"XQUERY \" + xquf)</code>",
+      "<code>session.modify(xquf)</code>"
+    ],
+    correct: 2,
+    explanation: "Les operacions XQUF de modificació (insert/delete/replace node) s'executen amb session.execute(\"XQUERY \" + sentència). session.query() és per a lectura."
+  },
+  {
+    uf: 3,
+    q: "Quina sentència XQuery retorna totes les pistes del remontador 'Telecabina Nord'?",
+    opts: [
+      "<code>SELECT p FROM Pista p WHERE p.remontador = 'Telecabina Nord'</code>",
+      "<code>for $p in doc('pistes.xml')/pistes/pista where $p/remontador = 'Telecabina Nord' return $p</code>",
+      "<code>doc('pistes.xml')/pistes/pista[remontador == 'Telecabina Nord']</code>",
+      "<code>QUERY doc('pistes.xml') WHERE remontador = 'Telecabina Nord'</code>"
+    ],
+    correct: 1,
+    explanation: "La estructura FLWOR de XQuery usa 'for ... in ... where ... return'. L'operador de comparació és '=' (no '==')."
+  },
+  {
+    uf: 3,
+    q: "Quina sintaxi és correcta per a un comentari XQuery?",
+    opts: ["<code>// comentari</code>", "<code>/* comentari */</code>", "<code>(: comentari :)</code>", "<code>&lt;!-- comentari --&gt;</code>"],
+    correct: 2,
+    explanation: "XQuery usa (: text :) per a comentaris. No és // ni /* */. <!-- --> és sintaxi de comentari XML, no XQuery."
+  },
+  {
+    uf: 3,
+    q: "Com es comprova si existeix un node amb <code>id='P001'</code> a BaseX des de Java?",
+    opts: [
+      "<code>session.query(\"exists(doc('p.xml')/pistes/pista[@id='P001'])\").execute().equals(\"true\")</code>",
+      "<code>session.query(\"count(doc('p.xml')/pistes/pista[@id='P001'])\").execute()</code> i comparar amb '0'",
+      "<code>session.find(\"P001\")</code>",
+      "No es pot comprovar sense carregar tots els nodes"
+    ],
+    correct: 1,
+    explanation: "El patró estàndard és count() i Integer.parseInt(resultat.trim()) > 0. És net, sempre retorna un enter i fàcil de parsejar."
+  },
+  {
+    uf: 3,
+    q: "Quina sentència XQUF és correcta per inserir un node fill?",
+    opts: [
+      "<code>insert &lt;pista&gt;...&lt;/pista&gt; into doc('p.xml')/pistes</code>",
+      "<code>insert node &lt;pista&gt;...&lt;/pista&gt; into doc('p.xml')/pistes</code>",
+      "<code>add node &lt;pista&gt;...&lt;/pista&gt; to doc('p.xml')/pistes</code>",
+      "<code>append &lt;pista&gt;...&lt;/pista&gt; doc('p.xml')/pistes</code>"
+    ],
+    correct: 1,
+    explanation: "La sintaxi XQUF correcta és 'insert node <element> into <destí>'. Les paraules 'node' i 'into' són obligatòries."
+  },
+
+  // ── UF4 SPRING ──────────────────────────────────────────
+  {
+    uf: 4,
+    q: "Quines anotacions necessita un mètode de repositori amb <code>@Query</code> que fa un <code>UPDATE</code>?",
+    opts: [
+      "Només <code>@Modifying</code>",
+      "Només <code>@Transactional</code>",
+      "<code>@Modifying</code> + <code>@Transactional</code>",
+      "<code>@Query</code> sola és suficient"
+    ],
+    correct: 2,
+    explanation: "@Modifying indica que la query modifica dades. @Transactional és obligatòria per embolcallar l'operació en una transacció. Les dues juntes."
+  },
+  {
+    uf: 4,
+    q: "Quin mètode de <code>JpaRepository</code> retorna <code>Optional&lt;T&gt;</code>?",
+    opts: ["<code>findAll()</code>", "<code>getById(id)</code>", "<code>findById(id)</code>", "<code>loadOne(id)</code>"],
+    correct: 2,
+    explanation: "findById() retorna Optional<T>. Cal gestionar el cas buit amb orElseThrow() o orElse() en lloc de .get() directe."
+  },
+  {
+    uf: 4,
+    q: "Quin problema té <code>@AllArgsConstructor</code> a una subclasse que usa herència?",
+    opts: [
+      "No compila si la superclasse és abstracta",
+      "El constructor generat no inclou els camps de la superclasse",
+      "Crea un constructor privat",
+      "Cap problema, funciona correctament"
+    ],
+    correct: 1,
+    explanation: "@AllArgsConstructor genera un constructor NOMÉS amb els camps propis de la classe. Els camps heretats del pare no s'inclouen. Cal constructor manual o @SuperBuilder."
+  },
+  {
+    uf: 4,
+    q: "Quin derived query de Spring genera <code>WHERE remontador = ? ORDER BY nom ASC</code>?",
+    opts: [
+      "<code>findByRemontador(String r)</code>",
+      "<code>findByRemontadorSortNomAsc(String r)</code>",
+      "<code>findByRemontadorOrderByNomAsc(String r)</code>",
+      "<code>queryByRemontadorOrderedNom(String r)</code>"
+    ],
+    correct: 2,
+    explanation: "La convenció és findBy[Atribut]OrderBy[Atribut][Asc/Desc]. Spring genera automàticament el ORDER BY a partir del nom del mètode."
+  },
+  {
+    uf: 4,
+    q: "Quina anotació Lombok genera getters, setters, equals, hashCode i toString?",
+    opts: ["<code>@Value</code>", "<code>@Data</code>", "<code>@AllArgsConstructor</code>", "<code>@Builder</code>"],
+    correct: 1,
+    explanation: "@Data és l'anotació 'tot en un' de Lombok: equival a @Getter + @Setter + @EqualsAndHashCode + @ToString + @RequiredArgsConstructor."
+  },
+  {
+    uf: 4,
+    q: "Quin error llança Spring si s'executa un <code>@Modifying</code> sense <code>@Transactional</code>?",
+    opts: [
+      "<code>TransactionRequiredException</code>",
+      "<code>InvalidDataAccessApiUsageException</code>",
+      "<code>PersistenceException</code>",
+      "<code>NullPointerException</code>"
+    ],
+    correct: 1,
+    explanation: "Spring Data llança InvalidDataAccessApiUsageException quan una operació de modificació s'executa fora d'una transacció activa."
+  }
+];
+
+// ═══════════════════════════════════════════════════════════
+// CONFIGURACIÓ DELS SIMULACRES
+// ═══════════════════════════════════════════════════════════
+const UF12 = BANK.filter(q => q.uf === 1 || q.uf === 2);
+const UF34 = BANK.filter(q => q.uf === 3 || q.uf === 4);
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Els simulacres s'inicialitzen quan s'activa la pestanya
+  // per evitar que el temporitzador comenci immediatament
+
+  const tabs = document.querySelectorAll('.tab-btn');
+  let simAInit = false, simBInit = false, simRInit = false;
+
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      if (tab === 'sim1' && !simAInit) {
+        simAInit = true;
+        initSimulacre('sim-a-container', UF12, 8, 15);
+      }
+      if (tab === 'sim2' && !simBInit) {
+        simBInit = true;
+        initSimulacre('sim-b-container', UF34, 8, 15);
+      }
+      if (tab === 'repas' && !simRInit) {
+        simRInit = true;
+        initSimulacre('sim-r-container', BANK, 15, 20);
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF4 · Spring Data JPA — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>Spring Data JPA + Lombok</h1>
+  <span class="uf-badge">UF4 · 07</span>
+</header>
+
+<nav class="tab-nav" data-page="spring">
+  <button class="tab-btn" data-tab="teoria">Teoria</button>
+  <button class="tab-btn" data-tab="codi">Exemples de codi</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="spring" data-tab="teoria">
+  <div class="hero-card">
+    <h2>Spring Data JPA</h2>
+    <p>Framework que automatitza la capa de persistència. En lloc d'escriure queries i gestionar l'EntityManager manualment, Spring genera les implementacions a partir d'interfícies i convencions de nom.</p>
+  </div>
+
+  <h2>Anotacions Spring principals</h2>
+  <table>
+    <tr><th>Anotació</th><th>A on</th><th>Efecte</th></tr>
+    <tr><td><code>@Repository</code></td><td>Interfície</td><td>Marca com a repositori Spring (accés a dades)</td></tr>
+    <tr><td><code>@Service</code></td><td>Classe</td><td>Marca com a servei (lògica de negoci)</td></tr>
+    <tr><td><code>@Autowired</code></td><td>Camp / constructor</td><td>Injecció de dependències automàtica</td></tr>
+    <tr><td><code>@Transactional</code></td><td>Mètode / classe</td><td>Emmarca l'operació en una transacció</td></tr>
+    <tr><td><code>@Modifying</code></td><td>Mètode</td><td>Indica que la @Query modifica dades (UPDATE/DELETE)</td></tr>
+    <tr><td><code>@Query</code></td><td>Mètode</td><td>JPQL o SQL personalitzat</td></tr>
+    <tr><td><code>@Param</code></td><td>Paràmetre</td><td>Lliga paràmetre de mètode amb :param a la query</td></tr>
+  </table>
+
+  <h2>JpaRepository</h2>
+  <p>Interfície base que proporciona mètodes CRUD automàticament:</p>
+  <table>
+    <tr><th>Mètode heretat</th><th>Acció</th></tr>
+    <tr><td><code>save(entity)</code></td><td>INSERT o UPDATE (segons si ja existeix)</td></tr>
+    <tr><td><code>findById(id)</code></td><td>SELECT per PK → retorna <code>Optional&lt;T&gt;</code></td></tr>
+    <tr><td><code>findAll()</code></td><td>SELECT * → <code>List&lt;T&gt;</code></td></tr>
+    <tr><td><code>deleteById(id)</code></td><td>DELETE per PK</td></tr>
+    <tr><td><code>existsById(id)</code></td><td>Comprova existència → <code>boolean</code></td></tr>
+    <tr><td><code>count()</code></td><td>Nombre total de registres</td></tr>
+  </table>
+
+  <h2>Derived queries (consultes per nom)</h2>
+  <p>Spring genera la query automàticament a partir del nom del mètode:</p>
+  <table>
+    <tr><th>Nom del mètode</th><th>SQL equivalent</th></tr>
+    <tr><td><code>findByRemontador(String r)</code></td><td><code>WHERE remontador = ?</code></td></tr>
+    <tr><td><code>findByObertes(boolean o)</code></td><td><code>WHERE obertes = ?</code></td></tr>
+    <tr><td><code>findByNomContaining(String s)</code></td><td><code>WHERE nom LIKE '%s%'</code></td></tr>
+    <tr><td><code>findByRemontadorOrderByNomAsc(String r)</code></td><td><code>WHERE remontador = ? ORDER BY nom ASC</code></td></tr>
+  </table>
+
+  <h2>Lombok</h2>
+  <table>
+    <tr><th>Anotació</th><th>Genera</th></tr>
+    <tr><td><code>@Data</code></td><td>getters, setters, equals, hashCode, toString</td></tr>
+    <tr><td><code>@NoArgsConstructor</code></td><td>Constructor sense arguments</td></tr>
+    <tr><td><code>@AllArgsConstructor</code></td><td>Constructor amb TOTS els camps</td></tr>
+    <tr><td><code>@Getter / @Setter</code></td><td>Només getters o setters</td></tr>
+    <tr><td><code>@Builder</code></td><td>Patró builder</td></tr>
+  </table>
+
+  <div class="card warn">
+    <div class="card-label">Límit de @AllArgsConstructor en herència</div>
+    <code>@AllArgsConstructor</code> a una subclasse <strong>NO inclou els camps del pare</strong>. Cal afegir un constructor manual que cridi <code>super()</code> o usar <code>@Builder</code> amb <code>@SuperBuilder</code>.
+  </div>
+</section>
+
+<!-- CODI -->
+<section class="tab-panel" data-page="spring" data-tab="codi">
+  <h2>Repositori Spring Data JPA</h2>
+  <pre><code><span class="anno">@Repository</span>
+<span class="kw">public interface</span> <span class="typ">PistaRepository</span> <span class="kw">extends</span> <span class="typ">JpaRepository</span>&lt;<span class="typ">Pista</span>, <span class="typ">String</span>&gt; {
+
+    <span class="com">// Derived query — Spring genera la SQL</span>
+    <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; <span class="fn">findByRemontador</span>(<span class="typ">String</span> remontador);
+
+    <span class="com">// @Query amb JPQL</span>
+    <span class="anno">@Query</span>(<span class="str">"SELECT p FROM Pista p WHERE p.remontador = :rem ORDER BY p.nom ASC"</span>)
+    <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; <span class="fn">obtePerRemontador</span>(<span class="anno">@Param</span>(<span class="str">"rem"</span>) <span class="typ">String</span> remontador);
+
+    <span class="com">// Modificació — necessita @Modifying + @Transactional</span>
+    <span class="anno">@Modifying</span>
+    <span class="anno">@Transactional</span>
+    <span class="anno">@Query</span>(<span class="str">"UPDATE Pista p SET p.oberta = :oberta WHERE p.id = :id"</span>)
+    <span class="kw">int</span> <span class="fn">actualitzaOberta</span>(<span class="anno">@Param</span>(<span class="str">"id"</span>) <span class="typ">String</span> id, <span class="anno">@Param</span>(<span class="str">"oberta"</span>) <span class="kw">boolean</span> oberta);
+}</code></pre>
+
+  <h2>Servei que usa el repositori</h2>
+  <pre><code><span class="anno">@Service</span>
+<span class="kw">public class</span> <span class="typ">GestorPista</span> {
+
+    <span class="anno">@Autowired</span>
+    <span class="kw">private</span> <span class="typ">PistaRepository</span> repo;
+
+    <span class="kw">public void</span> <span class="fn">inserirPista</span>(<span class="typ">Pista</span> p) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+        <span class="kw">if</span> (repo.existsById(p.getId())) {
+            <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista ja existeix: "</span> + p.getId());
+        }
+        repo.save(p);
+    }
+
+    <span class="kw">public</span> <span class="typ">Pista</span> <span class="fn">obtePista</span>(<span class="typ">String</span> id) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+        <span class="kw">return</span> repo.findById(id)
+            .orElseThrow(() -> <span class="kw">new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista no trobada: "</span> + id));
+    }
+
+    <span class="kw">public</span> <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; <span class="fn">obtePerRemontador</span>(<span class="typ">String</span> rem) {
+        <span class="kw">return</span> repo.findByRemontador(rem);
+    }
+}</code></pre>
+
+  <h2>Entitat amb Lombok</h2>
+  <pre><code><span class="anno">@Entity</span>
+<span class="anno">@Table</span>(name = <span class="str">"pista"</span>)
+<span class="anno">@Data</span>
+<span class="anno">@NoArgsConstructor</span>
+<span class="kw">public class</span> <span class="typ">Pista</span> {
+
+    <span class="anno">@Id</span>
+    <span class="kw">private</span> <span class="typ">String</span> id;
+
+    <span class="kw">private</span> <span class="typ">String</span> nom;
+    <span class="kw">private</span> <span class="typ">String</span> remontador;
+    <span class="kw">private boolean</span> oberta;
+
+    <span class="com">// Constructor manual perquè @AllArgsConstructor no incluiria camps del pare</span>
+    <span class="kw">public</span> <span class="fn">Pista</span>(<span class="typ">String</span> id, <span class="typ">String</span> nom, <span class="typ">String</span> remontador, <span class="kw">boolean</span> oberta) {
+        <span class="kw">this</span>.id = id;
+        <span class="kw">this</span>.nom = nom;
+        <span class="kw">this</span>.remontador = remontador;
+        <span class="kw">this</span>.oberta = oberta;
+    }
+}</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="spring" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error crític — EAC3</div>
+    <strong>@Modifying sense @Transactional → excepció en runtime</strong>
+    <p>Qualsevol mètode que modifiqui dades amb <code>@Query</code> necessita obligatòriament les dues anotacions. Sense <code>@Transactional</code>, Spring llança <code>InvalidDataAccessApiUsageException</code>.</p>
+    <pre><code><span class="com">// ❌ MAL</span>
+<span class="anno">@Modifying</span>
+<span class="anno">@Query</span>(<span class="str">"UPDATE Pista p SET p.oberta = :o WHERE p.id = :id"</span>)
+<span class="kw">int</span> <span class="fn">actualitza</span>(...);
+
+<span class="com">// ✅ BÉ</span>
+<span class="anno">@Modifying</span>
+<span class="anno">@Transactional</span>
+<span class="anno">@Query</span>(<span class="str">"UPDATE Pista p SET p.oberta = :o WHERE p.id = :id"</span>)
+<span class="kw">int</span> <span class="fn">actualitza</span>(...);</code></pre>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic — Lombok + herència</div>
+    <strong>@AllArgsConstructor NO inclou camps de la superclasse</strong>
+    <p>Si <code>PistaAlpina extends Pista</code> i tots dos usen <code>@AllArgsConstructor</code>, el constructor de <code>PistaAlpina</code> només tindrà els seus camps propis, sense els de <code>Pista</code>. Cal un constructor manual o <code>@SuperBuilder</code>.</p>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic — Optional</div>
+    <strong>No gestionar el Optional de findById()</strong>
+    <pre><code><span class="com">// ❌ MAL — pot llançar NoSuchElementException si no existeix</span>
+<span class="typ">Pista</span> p = repo.findById(id).get();
+
+<span class="com">// ✅ BÉ</span>
+<span class="typ">Pista</span> p = repo.findById(id)
+    .orElseThrow(() -> <span class="kw">new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"No trobada"</span>));</code></pre>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Confusió habitual</div>
+    <strong>@Param és de Spring, no de JPA</strong>
+    <p>Quan s'usa <code>@Query</code> a un repositori Spring, els paràmetres nomenats <code>:nom</code> s'han de lligar amb <code>@Param("nom")</code> de Spring (<code>org.springframework.data.repository.query.Param</code>), no de JPA.</p>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="spring" data-tab="quiz">
+  <h2>Mini quiz — Spring Data JPA</h2>
+  <div class="quiz-container" id="quiz-spring"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qSpring = [
+  {
+    q: "Quines anotacions necessita un mètode de repositori que executa un <code>UPDATE</code> via <code>@Query</code>?",
+    opts: [
+      "Només <code>@Modifying</code>",
+      "Només <code>@Transactional</code>",
+      "<code>@Modifying</code> + <code>@Transactional</code>",
+      "<code>@Query</code> sola és suficient"
+    ],
+    correct: 2,
+    explanation: "@Modifying indica que la query modifica dades. @Transactional emmarca l'operació en una transacció. Les dues juntes són obligatòries per a UPDATE/DELETE via @Query."
+  },
+  {
+    q: "Quin mètode de JpaRepository retorna un <code>Optional&lt;T&gt;</code>?",
+    opts: ["<code>findAll()</code>", "<code>getById(id)</code>", "<code>findById(id)</code>", "<code>loadById(id)</code>"],
+    correct: 2,
+    explanation: "findById() retorna Optional<T> per gestionar el cas en que no existeixi el registre. getById() (deprecated) pot llançar EntityNotFoundException directament."
+  },
+  {
+    q: "Quin és el problema de <code>@AllArgsConstructor</code> en una subclasse que usa herència?",
+    opts: [
+      "No compila si la classe pare no té @Data",
+      "El constructor generat no inclou els camps de la superclasse",
+      "Crea un constructor privat i JPA no hi pot accedir",
+      "Causa conflicte amb @NoArgsConstructor"
+    ],
+    correct: 1,
+    explanation: "@AllArgsConstructor de Lombok solo genera un constructor amb els camps PROPIS de la classe. Els camps heretats del pare no s'inclouen automàticament. Cal un constructor manual o @SuperBuilder."
+  },
+  {
+    q: "Quin derived query Spring Data genera la SQL <code>WHERE remontador = ? ORDER BY nom ASC</code>?",
+    opts: [
+      "<code>findByRemontador(String r)</code>",
+      "<code>findByRemontadorSortByNom(String r)</code>",
+      "<code>findByRemontadorOrderByNomAsc(String r)</code>",
+      "<code>queryByRemontadorOrderNom(String r)</code>"
+    ],
+    correct: 2,
+    explanation: "Spring Data interpreta 'OrderByNomAsc' al nom del mètode i afegeix ORDER BY nom ASC a la query. La convenció és: findBy[Atribut]OrderBy[Atribut][Asc/Desc]."
+  },
+  {
+    q: "Quina anotació Lombok genera getters, setters, equals, hashCode i toString?",
+    opts: ["<code>@Value</code>", "<code>@Data</code>", "<code>@AllArgsConstructor</code>", "<code>@Entity</code>"],
+    correct: 1,
+    explanation: "@Data és l'anotació 'tot en un' de Lombok. Equivalent a @Getter + @Setter + @EqualsAndHashCode + @ToString + @RequiredArgsConstructor."
+  },
+  {
+    q: "Quin mètode de JpaRepository comprova si existeix un registre sense carregar-lo?",
+    opts: ["<code>findById(id) != null</code>", "<code>count(id) > 0</code>", "<code>existsById(id)</code>", "<code>contains(id)</code>"],
+    correct: 2,
+    explanation: "existsById(id) retorna boolean directament, sense carregar l'entitat. És més eficient que findById() + isPresent() per a la verificació d'existència."
+  },
+  {
+    q: "Quin error llança Spring si s'executa un @Modifying sense @Transactional?",
+    opts: [
+      "<code>TransactionRequiredException</code>",
+      "<code>InvalidDataAccessApiUsageException</code>",
+      "<code>PersistenceException</code>",
+      "<code>NullPointerException</code>"
+    ],
+    correct: 1,
+    explanation: "Spring Data llança InvalidDataAccessApiUsageException quan s'executa una operació de modificació fora d'una transacció. És l'error típic de @Modifying sense @Transactional."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-spring', qSpring);
+});
+</script>
+</body>
+</html>

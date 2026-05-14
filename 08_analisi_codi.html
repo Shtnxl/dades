@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anàlisi de codi — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>Anàlisi de codi</h1>
+  <span class="uf-badge">TOTS · 08</span>
+</header>
+
+<nav class="tab-nav" data-page="analisi">
+  <button class="tab-btn" data-tab="uf1">UF1 — Fitxers/XML/JSON</button>
+  <button class="tab-btn" data-tab="uf2">UF2 — JDBC/JPA</button>
+  <button class="tab-btn" data-tab="uf3">UF3 — BaseX</button>
+  <button class="tab-btn" data-tab="uf4">UF4 — Spring</button>
+</nav>
+
+<!-- UF1 -->
+<section class="tab-panel" data-page="analisi" data-tab="uf1">
+  <div class="hero-card">
+    <h2>UF1 — Fitxers, JAXB, Gson</h2>
+    <p>Exercicis de «llegeix el codi i identifica el problema». Pensa la resposta abans d'obrir la solució.</p>
+  </div>
+
+  <!-- Ex 1 -->
+  <h3>Exercici 1 — Lectura d'atributs de fitxer</h3>
+  <p>Quin problema té aquest codi? Quin valor incorrecte retornarà?</p>
+  <pre><code><span class="kw">public void</span> <span class="fn">moureFitxer</span>(<span class="typ">File</span> f, <span class="typ">File</span> dest) <span class="kw">throws</span> <span class="typ">Exception</span> {
+    <span class="typ">Path</span> src = f.toPath();
+    <span class="typ">Path</span> dst = <span class="typ">Paths</span>.get(dest.getPath(), f.getName());
+    <span class="typ">Files</span>.move(src, dst, <span class="typ">StandardCopyOption</span>.REPLACE_EXISTING);
+    <span class="typ">long</span> mida = f.length();  <span class="com">// llegim la mida aquí</span>
+    <span class="typ">System</span>.out.println(<span class="str">"Mogut: "</span> + f.getName() + <span class="str">" ("</span> + mida + <span class="str">" bytes)"</span>);
+}</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error</div>
+        <code>f.length()</code> es crida <strong>després</strong> de <code>Files.move()</code>. Un cop el fitxer s'ha mogut, ja no existeix a la ruta original i <code>f.length()</code> retorna <strong>0</strong>.
+        <br><br>
+        <strong>Solució:</strong> llegir <code>long mida = f.length();</code> <em>abans</em> de <code>Files.move()</code>.
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 2 -->
+  <h3 style="margin-top:28px">Exercici 2 — FileFilter</h3>
+  <p>Quins fitxers selecciona aquest filtre? És correcte si volem fitxers visibles (no ocults) d'extensió <code>.xml</code>?</p>
+  <pre><code><span class="typ">FileFilter</span> filtre = f -> f.isFile() && f.isHidden() && f.getName().endsWith(<span class="str">".xml"</span>);</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error</div>
+        El filtre selecciona fitxers <strong>ocults</strong> amb extensió <code>.xml</code> — justament el contrari del que es vol. Cal negar <code>isHidden()</code>:<br><br>
+        <code>f -> f.isFile() && <strong>!f.isHidden()</strong> && f.getName().endsWith(".xml")</code>
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 3 -->
+  <h3 style="margin-top:28px">Exercici 3 — JAXB: atribut vs element</h3>
+  <p>L'enunciat vol generar: <code>&lt;pista id="P001"&gt;&lt;nom&gt;...&lt;/nom&gt;&lt;/pista&gt;</code>. Quina anotació és incorrecta?</p>
+  <pre><code><span class="anno">@XmlRootElement</span>(name = <span class="str">"pista"</span>)
+<span class="kw">public class</span> <span class="typ">Pista</span> {
+
+    <span class="anno">@XmlElement</span>(name = <span class="str">"id"</span>)     <span class="com">// ← línia A</span>
+    <span class="kw">private</span> <span class="typ">String</span> id;
+
+    <span class="anno">@XmlElement</span>(name = <span class="str">"nom"</span>)    <span class="com">// ← línia B</span>
+    <span class="kw">private</span> <span class="typ">String</span> nom;
+}</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error — línia A</div>
+        <code>id</code> ha de ser un <strong>atribut XML</strong> (apareix a <code>&lt;pista id="P001"&gt;</code>), però té <code>@XmlElement</code> que generaria <code>&lt;id&gt;P001&lt;/id&gt;</code> com a etiqueta filla.
+        <br><br>
+        <strong>Correcció:</strong> <code>@XmlAttribute(name = "id")</code><br>
+        La línia B és correcta perquè <code>nom</code> sí és una etiqueta filla.
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 4 -->
+  <h3 style="margin-top:28px">Exercici 4 — JAXB: constructor</h3>
+  <p>Quin error de runtime dona aquest codi quan s'intenta fer unmarshal?</p>
+  <pre><code><span class="anno">@XmlRootElement</span>
+<span class="kw">public class</span> <span class="typ">Estacio</span> {
+    <span class="kw">private</span> <span class="typ">String</span> id;
+    <span class="kw">private</span> <span class="typ">String</span> nom;
+
+    <span class="kw">public</span> <span class="fn">Estacio</span>(<span class="typ">String</span> id, <span class="typ">String</span> nom) {
+        <span class="kw">this</span>.id = id;
+        <span class="kw">this</span>.nom = nom;
+    }
+    <span class="com">// no hi ha Estacio()</span>
+}</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error — UnmarshalException</div>
+        JAXB necessita un <strong>constructor sense arguments</strong> per crear instàncies durant l'unmarshal. Com que es defineix un constructor amb paràmetres, Java elimina el per defecte.
+        <br><br>
+        <strong>Solució:</strong> afegir <code>public Estacio() {}</code>
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 5 -->
+  <h3 style="margin-top:28px">Exercici 5 — Gson: TypeToken</h3>
+  <p>Quin problema dona aquest codi en runtime? El compilador no avisa.</p>
+  <pre><code><span class="typ">Gson</span> gson = <span class="kw">new</span> <span class="typ">Gson</span>();
+<span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; pistes = gson.fromJson(fr, <span class="typ">List</span>.<span class="kw">class</span>);</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error — ClassCastException en runtime</div>
+        Usar <code>List.class</code> perd la informació del tipus genèric (type erasure). Gson deserialitza la llista com <code>List&lt;LinkedTreeMap&gt;</code>. Quan intentes usar els objectes com a <code>Pista</code>, obté <code>ClassCastException</code>.
+        <br><br>
+        <strong>Solució:</strong>
+        <pre><code><span class="typ">Type</span> t = <span class="kw">new</span> <span class="typ">TypeToken</span>&lt;<span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt;&gt;(){}.getType();
+<span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; pistes = gson.fromJson(fr, t);</code></pre>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- UF2 -->
+<section class="tab-panel" data-page="analisi" data-tab="uf2">
+  <div class="hero-card">
+    <h2>UF2 — JDBC i JPA</h2>
+    <p>Problemes habituals en accés directe a BD i amb ORM.</p>
+  </div>
+
+  <!-- Ex 6 -->
+  <h3>Exercici 6 — JDBC: índex de paràmetre</h3>
+  <p>Quina excepció dona i per qué?</p>
+  <pre><code><span class="typ">String</span> sql = <span class="str">"INSERT INTO pista(id, nom) VALUES (?, ?)"</span>;
+<span class="typ">PreparedStatement</span> ps = conn.prepareStatement(sql);
+ps.setString(<span class="num">0</span>, p.getId());
+ps.setString(<span class="num">1</span>, p.getNom());
+ps.executeUpdate();</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">SQLException — índex 0 invàlid</div>
+        JDBC indexa els paràmetres <code>?</code> des d'<strong>1</strong>, no des de 0. <code>ps.setString(0, ...)</code> llança <code>SQLException: parameter index out of range (0)</code>.
+        <br><br>
+        <strong>Solució:</strong> <code>ps.setString(1, id)</code> i <code>ps.setString(2, nom)</code>.
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 7 -->
+  <h3 style="margin-top:28px">Exercici 7 — JDBC: mètode d'execució</h3>
+  <p>Quin error conceptual hi ha?</p>
+  <pre><code><span class="typ">String</span> sql = <span class="str">"DELETE FROM pista WHERE id = ?"</span>;
+<span class="typ">PreparedStatement</span> ps = conn.prepareStatement(sql);
+ps.setString(<span class="num">1</span>, id);
+<span class="typ">ResultSet</span> rs = ps.executeQuery();</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error — executeQuery() per a DELETE</div>
+        <code>executeQuery()</code> és exclusiu per a <strong>SELECT</strong>. Un <code>DELETE</code> (i en general qualsevol DDL/DML) s'ha d'executar amb <code>executeUpdate()</code>, que retorna el nombre de files afectades.
+        <br><br>
+        <strong>Solució:</strong> <code>int files = ps.executeUpdate();</code>
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 8 -->
+  <h3 style="margin-top:28px">Exercici 8 — JPA JPQL: nom de columna</h3>
+  <p>Aquesta query JPQL falla. Per qué?</p>
+  <pre><code><span class="com">// L'atribut Java és 'remontador', la columna SQL és 'nom_remontador'</span>
+<span class="str">"SELECT p FROM Pista p WHERE p.nom_remontador = :rem"</span></code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error — JPQL usa noms Java, no SQL</div>
+        JPQL treballa amb el <strong>model Java</strong> (atributs de la classe), no amb noms de columna SQL. Si l'atribut es diu <code>remontador</code>, la query ha de ser:
+        <br><br>
+        <code>"SELECT p FROM Pista p WHERE p.remontador = :rem"</code>
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 9 -->
+  <h3 style="margin-top:28px">Exercici 9 — JPA: hashCode circular</h3>
+  <p>Quin error d'execució provoca aquest <code>hashCode()</code>? Explica el motiu.</p>
+  <pre><code><span class="com">// A la classe Pista (relació @ManyToOne amb Estacio)</span>
+<span class="anno">@Override</span>
+<span class="kw">public int</span> <span class="fn">hashCode</span>() {
+    <span class="kw">return</span> <span class="typ">Objects</span>.hash(id, estacio);  <span class="com">// ← usa l'objecte Estacio sencer</span>
+}
+
+<span class="com">// A la classe Estacio (relació @OneToMany amb List&lt;Pista&gt;)</span>
+<span class="anno">@Override</span>
+<span class="kw">public int</span> <span class="fn">hashCode</span>() {
+    <span class="kw">return</span> <span class="typ">Objects</span>.hash(id, pistes);  <span class="com">// ← usa la llista de Pista</span>
+}</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">StackOverflowError — recursivitat infinita</div>
+        <code>Pista.hashCode()</code> → crida <code>Estacio.hashCode()</code> → itera <code>List&lt;Pista&gt;</code> → crida <code>Pista.hashCode()</code> → … recursivitat infinita.
+        <br><br>
+        <strong>Solució:</strong> usar només el <em>camp id</em> de l'entitat relacionada:
+        <pre><code><span class="com">// Pista</span>
+<span class="kw">return</span> <span class="typ">Objects</span>.hash(id, estacio != <span class="kw">null</span> ? estacio.getId() : <span class="kw">null</span>);</code></pre>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- UF3 -->
+<section class="tab-panel" data-page="analisi" data-tab="uf3">
+  <div class="hero-card">
+    <h2>UF3 — BaseX / XQuery</h2>
+    <p>Errors habituals en consultes XQuery i en la integració Java-BaseX.</p>
+  </div>
+
+  <!-- Ex 10 -->
+  <h3>Exercici 10 — XQUF amb mètode incorrecte</h3>
+  <p>Quin problema pot tenir aquest codi? (No llança excepció necessàriament)</p>
+  <pre><code><span class="typ">String</span> xquf = <span class="str">"delete node doc('pistes.xml')/pistes/pista[@id='P001']"</span>;
+<span class="typ">String</span> resultat = session.query(xquf).execute();</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error — mètode incorrecte per a XQUF</div>
+        <code>session.query(...).execute()</code> és per a consultes XQuery de <strong>lectura</strong>. Les operacions XQUF (insert, delete, replace node) s'han d'executar amb:
+        <br><br>
+        <code>session.execute("XQUERY " + xquf);</code>
+        <br><br>
+        Amb el mètode incorrecte l'operació pot no executar-se o donar resultats inesperats.
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 11 -->
+  <h3 style="margin-top:28px">Exercici 11 — Verificació d'existència</h3>
+  <p>Volem saber si existeix una pista amb id='P005'. Quina de les dues opcions és millor i per qué?</p>
+  <pre><code><span class="com">// Opció A</span>
+<span class="typ">String</span> r = session.query(<span class="str">"doc('pistes.xml')/pistes/pista[@id='P005']"</span>).execute();
+<span class="kw">boolean</span> existeix = !r.isEmpty();
+
+<span class="com">// Opció B</span>
+<span class="typ">String</span> n = session.query(<span class="str">"count(doc('pistes.xml')/pistes/pista[@id='P005'])"</span>).execute();
+<span class="kw">boolean</span> existeix = <span class="typ">Integer</span>.parseInt(n.trim()) > <span class="num">0</span>;</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card good"><div class="card-label">Opció B és millor</div>
+        L'opció A pot fallar si el resultat és un document XML buit però no buit com a String (per exemple, conté espais o etiquetes buides). L'opció B amb <code>count()</code> retorna sempre un enter net i és el patró estàndard al codi del IOC.
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- UF4 -->
+<section class="tab-panel" data-page="analisi" data-tab="uf4">
+  <div class="hero-card">
+    <h2>UF4 — Spring Data JPA</h2>
+    <p>Errors típics en repositoris Spring i anotacions Lombok.</p>
+  </div>
+
+  <!-- Ex 12 -->
+  <h3>Exercici 12 — @Modifying sense @Transactional</h3>
+  <p>Quin error dona en runtime i per qué?</p>
+  <pre><code><span class="anno">@Repository</span>
+<span class="kw">public interface</span> <span class="typ">PistaRepository</span> <span class="kw">extends</span> <span class="typ">JpaRepository</span>&lt;<span class="typ">Pista</span>, <span class="typ">String</span>&gt; {
+
+    <span class="anno">@Modifying</span>
+    <span class="anno">@Query</span>(<span class="str">"DELETE FROM Pista p WHERE p.remontador = :rem"</span>)
+    <span class="kw">int</span> <span class="fn">eliminaPerRemontador</span>(<span class="anno">@Param</span>(<span class="str">"rem"</span>) <span class="typ">String</span> rem);
+}</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">InvalidDataAccessApiUsageException</div>
+        Falta <code>@Transactional</code>. Spring requereix que totes les operacions de modificació via <code>@Query</code> estiguin embolcallades en una transacció.
+        <br><br>
+        <strong>Solució:</strong>
+        <pre><code><span class="anno">@Modifying</span>
+<span class="anno">@Transactional</span>
+<span class="anno">@Query</span>(<span class="str">"DELETE FROM Pista p WHERE p.remontador = :rem"</span>)
+<span class="kw">int</span> <span class="fn">eliminaPerRemontador</span>(<span class="anno">@Param</span>(<span class="str">"rem"</span>) <span class="typ">String</span> rem);</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 13 -->
+  <h3 style="margin-top:28px">Exercici 13 — Optional sense gestió</h3>
+  <p>Quin excepció pot donar i en quin cas?</p>
+  <pre><code><span class="kw">public</span> <span class="typ">Pista</span> <span class="fn">obtePista</span>(<span class="typ">String</span> id) {
+    <span class="kw">return</span> repo.findById(id).get();
+}</code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">NoSuchElementException si no existeix</div>
+        <code>.get()</code> sobre un <code>Optional</code> buit llança <code>NoSuchElementException</code>. Cal gestionar el cas en que no existeixi:
+        <pre><code><span class="kw">return</span> repo.findById(id)
+    .orElseThrow(() -> <span class="kw">new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Pista no trobada: "</span> + id));</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <!-- Ex 14 -->
+  <h3 style="margin-top:28px">Exercici 14 — @AllArgsConstructor en subclasse</h3>
+  <p><code>Pista</code> té camps <code>id</code> i <code>nom</code>. <code>PistaAlpina extends Pista</code> afegeix <code>gruixNeu</code>. Quin problema té?</p>
+  <pre><code><span class="anno">@AllArgsConstructor</span>
+<span class="kw">public class</span> <span class="typ">PistaAlpina</span> <span class="kw">extends</span> <span class="typ">Pista</span> {
+    <span class="kw">private int</span> gruixNeu;
+}
+
+<span class="com">// A algun test:</span>
+<span class="kw">new</span> <span class="typ">PistaAlpina</span>(<span class="str">"P001"</span>, <span class="str">"Pista Nord"</span>, <span class="num">30</span>);  <span class="com">// ← 3 paràmetres</span></code></pre>
+  <details>
+    <summary>Veure solució</summary>
+    <div class="answer">
+      <div class="card bad"><div class="card-label">Error de compilació — constructor incorrecte</div>
+        <code>@AllArgsConstructor</code> de Lombok genera un constructor <strong>only</strong> amb els camps propis de la subclasse: <code>PistaAlpina(int gruixNeu)</code>. No inclou <code>id</code> ni <code>nom</code> del pare.
+        <br><br>
+        La crida <code>new PistaAlpina("P001", "Pista Nord", 30)</code> no compila perquè el constructor generat espera <strong>1 paràmetre</strong> (int), no 3.
+        <br><br>
+        <strong>Solució:</strong> constructor manual que cridi <code>super(id, nom)</code>.
+      </div>
+    </div>
+  </details>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+</body>
+</html>

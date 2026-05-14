@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF1 · Fitxers Java — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>Fitxers Java</h1>
+  <span class="uf-badge">UF1 · 01</span>
+</header>
+
+<nav class="tab-nav" data-page="fitxers">
+  <button class="tab-btn" data-tab="teoria">Teoria</button>
+  <button class="tab-btn" data-tab="codi">Exemples de codi</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="fitxers" data-tab="teoria">
+  <div class="hero-card">
+    <h2>Fitxers Java</h2>
+    <p>L'API de fitxers de Java permet llegir, escriure, copiar, moure i consultar atributs de fitxers i directoris. En la PAF apareix sobretot: <strong>FileFilter</strong>, atributs de fitxers, còpia/moviment i llistat de directoris.</p>
+  </div>
+
+  <h2>File vs Path</h2>
+  <table>
+    <tr><th>File (legacy)</th><th>Path + Files (NIO2, modern)</th></tr>
+    <tr><td><code>new File("ruta")</code></td><td><code>Path p = Paths.get("ruta")</code></td></tr>
+    <tr><td><code>file.length()</code></td><td><code>Files.size(p)</code></td></tr>
+    <tr><td><code>file.isHidden()</code></td><td><code>Files.isHidden(p)</code></td></tr>
+    <tr><td><code>file.listFiles(filter)</code></td><td><code>Files.list(p)</code> + stream</td></tr>
+    <tr><td><code>file.renameTo(dest)</code></td><td><code>Files.move(src, dst, opts)</code></td></tr>
+  </table>
+  <div class="card info"><div class="card-label">Quan usar quin</div>
+    A la PAF i als EACs del IOC s'usa sobretot <code>File</code> i <code>FileFilter</code>. Si veus <code>Path</code> és per a <code>Files.move()</code> o <code>Files.copy()</code>.
+  </div>
+
+  <h2>FileFilter</h2>
+  <p>Interfície funcional amb un sol mètode <code>boolean accept(File f)</code>. S'usa com a lambda.</p>
+
+  <h2>Atributs de fitxers</h2>
+  <table>
+    <tr><th>Mètode</th><th>Retorna</th><th>Notes</th></tr>
+    <tr><td><code>f.length()</code></td><td>long (bytes)</td><td>⚠ Llegir ABANS de moure</td></tr>
+    <tr><td><code>f.isHidden()</code></td><td>boolean</td><td>A macOS: fitxers que comencen per punt</td></tr>
+    <tr><td><code>f.isFile()</code></td><td>boolean</td><td>Exclou directoris</td></tr>
+    <tr><td><code>f.isDirectory()</code></td><td>boolean</td><td></td></tr>
+    <tr><td><code>f.getName()</code></td><td>String</td><td>Nom sense ruta</td></tr>
+    <tr><td><code>f.canRead()</code></td><td>boolean</td><td></td></tr>
+    <tr><td><code>f.lastModified()</code></td><td>long (ms epoch)</td><td></td></tr>
+  </table>
+</section>
+
+<!-- CODI -->
+<section class="tab-panel" data-page="fitxers" data-tab="codi">
+  <h2>FileFilter com a lambda</h2>
+  <pre><code><span class="com">// Selecciona fitxers no ocults, que siguin fitxers (no dirs) i comencin per "informe_"</span>
+<span class="typ">FileFilter</span> filtre = f ->
+    !f.isHidden() &&
+    f.isFile() &&
+    f.getName().startsWith(<span class="str">"informe_"</span>);
+
+<span class="typ">File</span>[] resultats = directori.listFiles(filtre);</code></pre>
+
+  <h2>Llistar i formatar fitxers</h2>
+  <pre><code><span class="typ">File</span> dir = <span class="kw">new</span> <span class="typ">File</span>(<span class="str">"."</span>);
+<span class="typ">File</span>[] fitxers = dir.listFiles();
+
+<span class="kw">if</span> (fitxers != <span class="kw">null</span>) {
+    <span class="kw">for</span> (<span class="typ">File</span> f : fitxers) {
+        <span class="typ">String</span> ocult = f.isHidden() ? <span class="str">" (H)"</span> : <span class="str">""</span>;
+        <span class="typ">long</span> mida = f.length();  <span class="com">// ⚠ llegir ABANS de moure!</span>
+        <span class="typ">System</span>.out.printf(<span class="str">"%s%s %d B%n"</span>, f.getName(), ocult, mida);
+    }
+}</code></pre>
+
+  <h2>Còpia i moviment</h2>
+  <pre><code><span class="kw">import</span> java.nio.file.*;
+
+<span class="typ">Path</span> origen = fitxer.toPath();
+<span class="typ">Path</span> desti  = <span class="typ">Paths</span>.get(dirDesti, fitxer.getName());
+
+<span class="com">// Còpia (manté l'original)</span>
+<span class="typ">Files</span>.copy(origen, desti, <span class="typ">StandardCopyOption</span>.REPLACE_EXISTING);
+
+<span class="com">// Moviment (elimina l'original)</span>
+<span class="typ">Files</span>.move(origen, desti, <span class="typ">StandardCopyOption</span>.REPLACE_EXISTING);</code></pre>
+
+  <h2>GestorPista típic (EAC1 Ex1)</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">copiaFitxers</span>(<span class="typ">File</span> directori, <span class="typ">File</span> destí) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">FileFilter</span> filtre = f -> f.isFile() && !f.isHidden();
+    <span class="typ">File</span>[] fitxers = directori.listFiles(filtre);
+
+    <span class="kw">if</span> (fitxers == <span class="kw">null</span> || fitxers.length == <span class="num">0</span>) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"No s'han trobat fitxers"</span>);
+    }
+
+    <span class="kw">for</span> (<span class="typ">File</span> f : fitxers) {
+        <span class="kw">try</span> {
+            <span class="typ">long</span> mida = f.length();  <span class="com">// llegir ABANS del move</span>
+            <span class="typ">Path</span> dst = <span class="typ">Paths</span>.get(destí.getPath(), f.getName());
+            <span class="typ">Files</span>.copy(f.toPath(), dst, <span class="typ">StandardCopyOption</span>.REPLACE_EXISTING);
+        } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+            <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(<span class="str">"Error copiant: "</span> + e.getMessage());
+        }
+    }
+}</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="fitxers" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error real — EAC1</div>
+    <strong>Llegir <code>length()</code> DESPRÉS de <code>Files.move()</code></strong>
+    <pre><code><span class="com">// ❌ MAL — retorna 0 perquè el fitxer ja no existeix aquí</span>
+<span class="typ">Files</span>.move(origen, desti, ...);
+<span class="typ">long</span> mida = fitxer.length();  <span class="com">// → 0 !</span></code></pre>
+    <pre><code><span class="com">// ✅ BÉ — llegir ABANS del moviment</span>
+<span class="typ">long</span> mida = fitxer.length();
+<span class="typ">Files</span>.move(origen, desti, ...);</code></pre>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic — catch massa específic</div>
+    <strong>Falta <code>catch(Exception e)</code> → NullPointerException en lloc de GestorExcepcio</strong>
+    <pre><code><span class="com">// ❌ MAL — si surt una IOException no esperada, puja com NPE</span>
+<span class="kw">try</span> {
+    <span class="typ">Files</span>.copy(...);
+} <span class="kw">catch</span> (<span class="typ">IOException</span> e) {
+    <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+}
+<span class="com">// ✅ BÉ — afegir catch(Exception e) al final</span>
+} <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+    <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+}</code></pre>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Trampa habitual</div>
+    <strong><code>listFiles()</code> pot retornar null</strong>
+    <p>Si el path no és un directori vàlid, <code>listFiles()</code> retorna <code>null</code>, no un array buit. Sempre comprovar <code>if (fitxers != null)</code> abans d'iterar.</p>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Format de sortida</div>
+    <strong>Fitxers ocults: el <code>(H)</code> va després del nom</strong>
+    <pre><code><span class="com">// ✅ Correcte</span>
+.conf.txt (H) 1254 B
+logs.txt 2290 B</code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="fitxers" data-tab="quiz">
+  <h2>Mini quiz — Fitxers Java</h2>
+  <div class="quiz-container" id="quiz-fitxers"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qFitxers = [
+  {
+    q: "Quin mètode retorna 0 si es crida DESPRÉS de <code>Files.move()</code>?",
+    opts: ["<code>f.isFile()</code>", "<code>f.length()</code>", "<code>f.getName()</code>", "<code>f.canRead()</code>"],
+    correct: 1,
+    explanation: "<code>f.length()</code> retorna 0 si el fitxer ja no existeix a la ruta original. Cal llegir la mida ABANS de moure'l."
+  },
+  {
+    q: "Quina interfície funcional s'usa per filtrar fitxers amb <code>listFiles()</code>?",
+    opts: ["<code>Predicate&lt;File&gt;</code>", "<code>FilenameFilter</code>", "<code>FileFilter</code>", "<code>Comparator&lt;File&gt;</code>"],
+    correct: 2,
+    explanation: "<code>FileFilter</code> és la interfície funcional amb el mètode <code>accept(File f)</code> que s'usa amb <code>listFiles(FileFilter)</code>."
+  },
+  {
+    q: "Quin problema té aquest FileFilter? <code>f -> f.isFile() && f.isHidden()</code>",
+    opts: ["No compila", "Selecciona tots els fitxers", "Selecciona fitxers ocults (probablement no volem incloure'ls)", "Selecciona directoris"],
+    correct: 2,
+    explanation: "Si l'enunciat demana fitxers NO ocults, cal negar: <code>!f.isHidden()</code>. Llegir l'enunciat amb atenció."
+  },
+  {
+    q: "Quina opció de <code>Files.move()</code> evita un error si el fitxer de destí ja existeix?",
+    opts: ["<code>LinkOption.NOFOLLOW_LINKS</code>", "<code>StandardCopyOption.ATOMIC_MOVE</code>", "<code>StandardCopyOption.REPLACE_EXISTING</code>", "<code>CopyOption.OVERWRITE</code>"],
+    correct: 2,
+    explanation: "<code>StandardCopyOption.REPLACE_EXISTING</code> sobreescriu el fitxer de destí si ja existeix, evitant un <code>FileAlreadyExistsException</code>."
+  },
+  {
+    q: "Qué retorna <code>dir.listFiles()</code> si <code>dir</code> no és un directori vàlid?",
+    opts: ["Un array buit <code>[]</code>", "<code>null</code>", "Una excepció <code>IOException</code>", "Una llista buida <code>List.of()</code>"],
+    correct: 1,
+    explanation: "<code>listFiles()</code> retorna <code>null</code> (no un array buit) si el path no és un directori. Cal comprovar <code>if (fitxers != null)</code> abans d'iterar."
+  },
+  {
+    q: "Com es comprova si un fitxer comença per 'pista_' i acaba per '.xml'?",
+    opts: [
+      "<code>f.getName().matches(\"pista_.*\\\\.xml\")</code>",
+      "<code>f.getName().startsWith(\"pista_\") && f.getName().endsWith(\".xml\")</code>",
+      "<code>f.getPath().contains(\"pista_\")</code>",
+      "Les opcions A i B són equivalents i totes dues correctes"
+    ],
+    correct: 3,
+    explanation: "Tant <code>matches()</code> amb regex com la combinació de <code>startsWith()</code> + <code>endsWith()</code> funcionen. En la PAF accepten les dues."
+  },
+  {
+    q: "A macOS, quin mètode identifica fitxers com <code>.gitignore</code> o <code>.DS_Store</code> com a ocults?",
+    opts: ["<code>Files.isHidden(p)</code> i <code>f.isHidden()</code> tots dos", "Només <code>Files.isHidden(p)</code>", "Cap dels dos, cal usar atributs POSIX", "<code>f.isHidden()</code> (basat en el punt inicial del nom)"],
+    correct: 3,
+    explanation: "A macOS, <code>File.isHidden()</code> considera ocults els fitxers que comencen per punt. <code>Files.isHidden()</code> fa el mateix però via NIO2."
+  },
+  {
+    q: "Quin import cal per usar <code>Files.copy()</code> i <code>StandardCopyOption</code>?",
+    opts: ["<code>java.io.*</code>", "<code>java.nio.file.*</code>", "<code>java.util.Files</code>", "<code>java.nio.*</code>"],
+    correct: 1,
+    explanation: "<code>Files</code>, <code>Path</code>, <code>Paths</code> i <code>StandardCopyOption</code> estan tots a <code>java.nio.file.*</code>."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-fitxers', qFitxers);
+});
+</script>
+</body>
+</html>

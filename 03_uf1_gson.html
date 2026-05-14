@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF1 · Gson — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>Gson — Serialització JSON</h1>
+  <span class="uf-badge">UF1 · 03</span>
+</header>
+
+<nav class="tab-nav" data-page="gson">
+  <button class="tab-btn" data-tab="teoria">Teoria</button>
+  <button class="tab-btn" data-tab="codi">Exemples de codi</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="gson" data-tab="teoria">
+  <div class="hero-card">
+    <h2>Gson</h2>
+    <p>Biblioteca de Google per convertir objectes Java ↔ JSON. Sense anotacions obligatòries — el nom del camp Java es mapeja directament. <code>@SerializedName</code> permet canviar el nom al JSON.</p>
+  </div>
+
+  <h2>Gson vs JAXB</h2>
+  <table>
+    <tr><th></th><th>Gson</th><th>JAXB</th></tr>
+    <tr><td>Format</td><td>JSON</td><td>XML</td></tr>
+    <tr><td>Anotació nom</td><td><code>@SerializedName</code></td><td><code>@XmlElement(name=)</code></td></tr>
+    <tr><td>Excloure camp</td><td><code>transient</code> o <code>@Expose</code></td><td><code>@XmlTransient</code></td></tr>
+    <tr><td>Constructor</td><td>No obligatori (usa reflexió)</td><td>Obligatori sense args</td></tr>
+    <tr><td>Llistes</td><td>Automàtic</td><td>Cal <code>@XmlElementWrapper</code></td></tr>
+    <tr><td>Format pretty</td><td><code>setPrettyPrinting()</code></td><td><code>JAXB_FORMATTED_OUTPUT</code></td></tr>
+  </table>
+
+  <h2>Anotacions Gson</h2>
+  <table>
+    <tr><th>Anotació</th><th>Efecte</th></tr>
+    <tr><td><code>@SerializedName("nom")</code></td><td>Renombra el camp al JSON</td></tr>
+    <tr><td><code>@Expose</code></td><td>Inclou el camp (quan s'usa <code>excludeFieldsWithoutExposeAnnotation()</code>)</td></tr>
+    <tr><td><code>transient</code> (modificador)</td><td>Exclou el camp del JSON sense anotació</td></tr>
+  </table>
+</section>
+
+<!-- CODI -->
+<section class="tab-panel" data-page="gson" data-tab="codi">
+  <h2>Classe amb @SerializedName</h2>
+  <pre><code><span class="kw">public class</span> <span class="typ">Pista</span> {
+
+    <span class="anno">@SerializedName</span>(<span class="str">"identificador"</span>)
+    <span class="kw">private</span> <span class="typ">String</span> id;
+
+    <span class="anno">@SerializedName</span>(<span class="str">"nom-pista"</span>)
+    <span class="kw">private</span> <span class="typ">String</span> nom;
+
+    <span class="kw">private transient</span> <span class="typ">String</span> secret;  <span class="com">// exclòs del JSON</span>
+}</code></pre>
+
+  <h2>JSON generat</h2>
+  <pre><code>{
+  <span class="str">"identificador"</span>: <span class="str">"P001"</span>,
+  <span class="str">"nom-pista"</span>: <span class="str">"Pista Nord"</span>
+}</code></pre>
+
+  <h2>Serialitzar (Java → JSON)</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">gravarJSON</span>(<span class="typ">String</span> fitxer, <span class="typ">Estacio</span> e) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="kw">try</span> (<span class="typ">FileWriter</span> fw = <span class="kw">new</span> <span class="typ">FileWriter</span>(fitxer)) {
+        <span class="typ">Gson</span> gson = <span class="kw">new</span> <span class="typ">GsonBuilder</span>()
+            .setPrettyPrinting()
+            .create();
+        gson.toJson(e, fw);
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> ex) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(ex.getMessage());
+    }
+}</code></pre>
+
+  <h2>Deserialitzar (JSON → Java)</h2>
+  <pre><code><span class="kw">public</span> <span class="typ">Estacio</span> <span class="fn">carregarJSON</span>(<span class="typ">String</span> fitxer) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="kw">try</span> (<span class="typ">FileReader</span> fr = <span class="kw">new</span> <span class="typ">FileReader</span>(fitxer)) {
+        <span class="typ">Gson</span> gson = <span class="kw">new</span> <span class="typ">Gson</span>();
+        <span class="kw">return</span> gson.fromJson(fr, <span class="typ">Estacio</span>.<span class="kw">class</span>);
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+
+  <h2>Llista de tipus genèric</h2>
+  <pre><code><span class="com">// Per deserialitzar List&lt;Pista&gt; cal TypeToken</span>
+<span class="typ">Type</span> tipus = <span class="kw">new</span> <span class="typ">TypeToken</span>&lt;<span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt;&gt;(){}.getType();
+<span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; pistes = gson.fromJson(fr, tipus);</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="gson" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error — EAC1</div>
+    <strong>FileWriter sense try-with-resources → fitxer no es tanca</strong>
+    <pre><code><span class="com">// ❌ MAL — si surt una excepció, el FileWriter no es tanca</span>
+<span class="typ">FileWriter</span> fw = <span class="kw">new</span> <span class="typ">FileWriter</span>(fitxer);
+gson.toJson(e, fw);
+
+<span class="com">// ✅ BÉ — try-with-resources garanteix el tancament</span>
+<span class="kw">try</span> (<span class="typ">FileWriter</span> fw = <span class="kw">new</span> <span class="typ">FileWriter</span>(fitxer)) {
+    gson.toJson(e, fw);
+}</code></pre>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Confusió habitual</div>
+    <strong>Gson serialitza per nom de camp, no per getter</strong>
+    <p>Si el camp es diu <code>nomPista</code> i el getter es diu <code>getNom()</code>, al JSON apareixerà <code>"nomPista"</code>, no <code>"nom"</code>. Per canviar el nom cal <code>@SerializedName</code>.</p>
+  </div>
+
+  <div class="card info">
+    <div class="card-label">A recordar</div>
+    <strong>Gson no necessita constructor sense arguments (però JAXB sí)</strong>
+    <p>Gson usa reflexió per crear instàncies sense necessitat de constructor per defecte. Tot i això, és bona pràctica tenir-lo.</p>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="gson" data-tab="quiz">
+  <h2>Mini quiz — Gson</h2>
+  <div class="quiz-container" id="quiz-gson"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qGson = [
+  {
+    q: "Quina anotació Gson permet que el camp <code>nomPista</code> aparegui com <code>\"nom-pista\"</code> al JSON?",
+    opts: ["<code>@XmlElement(name=\"nom-pista\")</code>", "<code>@JsonProperty(\"nom-pista\")</code>", "<code>@SerializedName(\"nom-pista\")</code>", "<code>@GsonName(\"nom-pista\")</code>"],
+    correct: 2,
+    explanation: "@SerializedName és l'anotació pròpia de Gson per renombrar camps al JSON. @JsonProperty és de Jackson, no de Gson."
+  },
+  {
+    q: "Com s'exclou un camp de la serialització Gson sense anotacions?",
+    opts: ["<code>@XmlTransient</code>", "<code>@GsonExclude</code>", "Modificador <code>transient</code>", "<code>@Expose(serialize=false)</code>"],
+    correct: 2,
+    explanation: "El modificador Java transient indica a Gson que ignori el camp. No cal cap anotació específica de Gson."
+  },
+  {
+    q: "Quin mètode de GsonBuilder activa el format JSON amb indentació?",
+    opts: ["<code>.setIndent(true)</code>", "<code>.setPrettyPrinting()</code>", "<code>.enableFormatting()</code>", "<code>.setFormattedOutput(true)</code>"],
+    correct: 1,
+    explanation: "new GsonBuilder().setPrettyPrinting().create() genera JSON indentat. És l'equivalent al JAXB_FORMATTED_OUTPUT de JAXB."
+  },
+  {
+    q: "Per deserialitzar un <code>List&lt;Pista&gt;</code> amb Gson, cal usar...",
+    opts: [
+      "<code>gson.fromJson(fr, List.class)</code>",
+      "<code>gson.fromJson(fr, ArrayList.class)</code>",
+      "<code>new TypeToken&lt;List&lt;Pista&gt;&gt;(){}.getType()</code>",
+      "No cal res especial, <code>gson.fromJson(fr, Pista.class)</code>"
+    ],
+    correct: 2,
+    explanation: "Gson necessita TypeToken per preservar la informació de tipus genèric en temps d'execució (type erasure de Java). Sense TypeToken, deserialitza com List<LinkedTreeMap>."
+  },
+  {
+    q: "Quin és l'ordre correcte per serialitzar amb Gson?",
+    opts: [
+      "<code>new Gson()</code> → <code>toJson(obj, writer)</code>",
+      "<code>GsonContext.newInstance()</code> → <code>createMarshaller()</code>",
+      "<code>new GsonFactory()</code> → <code>write(obj)</code>",
+      "<code>Gson.serialize(obj, fitxer)</code>"
+    ],
+    correct: 0,
+    explanation: "Gson és directe: new Gson() (o new GsonBuilder().create()) i directament gson.toJson(objecte, writer). Sense fàbriques complexes com JAXB."
+  },
+  {
+    q: "Gson necessita constructor sense arguments per deserialitzar?",
+    opts: [
+      "Sí, igual que JAXB, és obligatori",
+      "No, usa reflexió i pot crear instàncies sense ell",
+      "Sí, però només per a classes abstractes",
+      "Depèn de la versió de Gson"
+    ],
+    correct: 1,
+    explanation: "Gson usa reflexió d'alt nivell i pot crear instàncies sense constructor per defecte. Això el diferencia de JAXB, que sí el necessita obligatòriament."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-gson', qGson);
+});
+</script>
+</body>
+</html>

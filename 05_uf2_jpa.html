@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UF2 · JPA — M06</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back" href="index.html">← Inici</a>
+  <h1>JPA — EclipseLink</h1>
+  <span class="uf-badge">UF2 · 05</span>
+</header>
+
+<nav class="tab-nav" data-page="jpa">
+  <button class="tab-btn" data-tab="teoria">Teoria</button>
+  <button class="tab-btn" data-tab="codi">Exemples de codi</button>
+  <button class="tab-btn" data-tab="errors">Errors típics</button>
+  <button class="tab-btn" data-tab="quiz">Mini quiz</button>
+</nav>
+
+<!-- TEORIA -->
+<section class="tab-panel" data-page="jpa" data-tab="teoria">
+  <div class="hero-card">
+    <h2>JPA — Java Persistence API</h2>
+    <p>ORM estàndard de Java. Les classes Java es mapegen a taules de BD. EclipseLink és la implementació usada al IOC. El programador treballa amb objectes, no amb SQL directe.</p>
+  </div>
+
+  <h2>Anotacions principals d'entitat</h2>
+  <table>
+    <tr><th>Anotació</th><th>A on</th><th>Efecte</th></tr>
+    <tr><td><code>@Entity</code></td><td>Classe</td><td>Marca la classe com a entitat JPA</td></tr>
+    <tr><td><code>@Table(name="X")</code></td><td>Classe</td><td>Especifica el nom de la taula</td></tr>
+    <tr><td><code>@Id</code></td><td>Camp</td><td>Clau primària</td></tr>
+    <tr><td><code>@Column(name="X")</code></td><td>Camp</td><td>Renombra la columna. <code>length=N</code> per VARCHAR</td></tr>
+    <tr><td><code>@GeneratedValue</code></td><td>Camp</td><td>Auto-increment de la PK</td></tr>
+    <tr><td><code>@Transient</code></td><td>Camp</td><td>Exclou el camp de la BD</td></tr>
+  </table>
+
+  <h2>Herència: SINGLE_TABLE</h2>
+  <p>Tota la jerarquia es guarda en <strong>una sola taula</strong> amb una columna discriminadora.</p>
+  <table>
+    <tr><th>Anotació</th><th>On</th><th>Efecte</th></tr>
+    <tr><td><code>@Inheritance(strategy=SINGLE_TABLE)</code></td><td>Classe pare</td><td>Estratègia d'herència</td></tr>
+    <tr><td><code>@DiscriminatorColumn(name="TIPUS")</code></td><td>Classe pare</td><td>Columna que distingeix el tipus</td></tr>
+    <tr><td><code>@DiscriminatorValue("PA")</code></td><td>Subclasse</td><td>Valor que identifica la subclasse</td></tr>
+  </table>
+
+  <h2>Relació @OneToMany / @ManyToOne</h2>
+  <table>
+    <tr><th></th><th>Estacio (1)</th><th>Pista (N)</th></tr>
+    <tr><td>Anotació</td><td><code>@OneToMany(mappedBy="estacio", cascade=ALL, orphanRemoval=true)</code></td><td><code>@ManyToOne @JoinColumn(name="estacio_id")</code></td></tr>
+    <tr><td>Tipus</td><td><code>List&lt;Pista&gt;</code></td><td><code>Estacio estacio</code></td></tr>
+  </table>
+
+  <h2>JPQL vs SQL</h2>
+  <div class="card warn">
+    <div class="card-label">Important</div>
+    JPQL usa <strong>noms d'atribut Java (camelCase)</strong>, no noms de columna SQL. Si la columna és <code>nom_pista</code> però l'atribut és <code>nomPista</code>, JPQL usarà <code>p.nomPista</code>.
+  </div>
+  <table>
+    <tr><th>SQL</th><th>JPQL equivalent</th></tr>
+    <tr><td><code>SELECT * FROM pista</code></td><td><code>SELECT p FROM Pista p</code></td></tr>
+    <tr><td><code>WHERE id = '001'</code></td><td><code>WHERE p.id = :id</code></td></tr>
+    <tr><td><code>ORDER BY nom ASC</code></td><td><code>ORDER BY p.nom ASC</code></td></tr>
+    <tr><td><code>JOIN estacio</code></td><td><code>JOIN p.estacio e</code> (atribut Java)</td></tr>
+  </table>
+</section>
+
+<!-- CODI -->
+<section class="tab-panel" data-page="jpa" data-tab="codi">
+  <h2>Entitat amb herència SINGLE_TABLE</h2>
+  <pre><code><span class="anno">@Entity</span>
+<span class="anno">@Table</span>(name = <span class="str">"pista"</span>)
+<span class="anno">@Inheritance</span>(strategy = <span class="typ">InheritanceType</span>.SINGLE_TABLE)
+<span class="anno">@DiscriminatorColumn</span>(name = <span class="str">"TIPUS_PISTA"</span>)
+<span class="kw">public abstract class</span> <span class="typ">Pista</span> {
+
+    <span class="anno">@Id</span>
+    <span class="anno">@Column</span>(name = <span class="str">"id"</span>, length = <span class="num">14</span>)
+    <span class="kw">private</span> <span class="typ">String</span> id;
+
+    <span class="anno">@ManyToOne</span>
+    <span class="anno">@JoinColumn</span>(name = <span class="str">"estacio_id"</span>)
+    <span class="kw">private</span> <span class="typ">Estacio</span> estacio;
+
+    <span class="kw">protected</span> <span class="fn">Pista</span>() {}  <span class="com">// ← OBLIGATORI per JPA</span>
+}
+
+<span class="anno">@Entity</span>
+<span class="anno">@DiscriminatorValue</span>(<span class="str">"ALPINA"</span>)
+<span class="kw">public class</span> <span class="typ">PistaAlpina</span> <span class="kw">extends</span> <span class="typ">Pista</span> {
+    <span class="kw">private int</span> gruixNeu;
+    <span class="kw">protected</span> <span class="fn">PistaAlpina</span>() {}
+}</code></pre>
+
+  <h2>GestorPista amb EntityManager</h2>
+  <pre><code><span class="kw">public void</span> <span class="fn">insertaPista</span>(<span class="typ">Pista</span> p) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="typ">EntityTransaction</span> t = em.getTransaction();
+    <span class="kw">try</span> {
+        t.begin();
+        em.persist(p);
+        t.commit();
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">if</span> (t.isActive()) t.rollback();
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}
+
+<span class="kw">public</span> <span class="typ">List</span>&lt;<span class="typ">Pista</span>&gt; <span class="fn">obteTostesPistesPer</span>(<span class="typ">String</span> remontador) <span class="kw">throws</span> <span class="typ">GestorExcepcio</span> {
+    <span class="kw">try</span> {
+        <span class="com">// JPQL: atribut Java, no columna SQL</span>
+        <span class="typ">TypedQuery</span>&lt;<span class="typ">Pista</span>&gt; q = em.createQuery(
+            <span class="str">"SELECT p FROM Pista p WHERE p.remontador = :rem"</span>, <span class="typ">Pista</span>.<span class="kw">class</span>);
+        q.setParameter(<span class="str">"rem"</span>, remontador);
+        <span class="kw">return</span> q.getResultList();
+    } <span class="kw">catch</span> (<span class="typ">Exception</span> e) {
+        <span class="kw">throw new</span> <span class="typ">GestorExcepcio</span>(e.getMessage());
+    }
+}</code></pre>
+
+  <h2>hashCode() segur en relació bidireccional</h2>
+  <pre><code><span class="com">// ❌ MAL — crida a estacio.hashCode() → StackOverflowError</span>
+<span class="kw">return</span> <span class="typ">Objects</span>.hash(id, estacio);
+
+<span class="com">// ✅ BÉ — usar només l'id de l'entitat relacionada</span>
+<span class="kw">return</span> <span class="typ">Objects</span>.hash(id, estacio != <span class="kw">null</span> ? estacio.getId() : <span class="kw">null</span>);</code></pre>
+</section>
+
+<!-- ERRORS -->
+<section class="tab-panel" data-page="jpa" data-tab="errors">
+  <h2>Errors típics</h2>
+
+  <div class="card bad">
+    <div class="card-label">Error crític — EAC2</div>
+    <strong>hashCode() circular → StackOverflowError</strong>
+    <p>En relacions bidireccionals (Estacio ↔ Pista), si <code>hashCode()</code> de Pista usa l'objecte <code>Estacio</code> sencer, i el de Estacio usa la llista de Pista, es crea recursivitat infinita.</p>
+    <pre><code><span class="com">// ✅ Solució: usar només getId() de l'entitat relacionada</span>
+<span class="anno">@Override</span>
+<span class="kw">public int</span> <span class="fn">hashCode</span>() {
+    <span class="kw">return</span> <span class="typ">Objects</span>.hash(id, estacio != <span class="kw">null</span> ? estacio.getId() : <span class="kw">null</span>);
+}</code></pre>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error crític — EAC2</div>
+    <strong>Falta constructor sense arguments a l'entitat</strong>
+    <p>JPA necessita un constructor sense arguments (pot ser <code>protected</code>) per carregar entitats de la BD. Mateix patró que JAXB.</p>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic — JPQL</div>
+    <strong>Usar nom de columna SQL en lloc d'atribut Java</strong>
+    <pre><code><span class="com">// ❌ MAL — "nom_pista" és el nom de columna SQL</span>
+<span class="str">"SELECT p FROM Pista p WHERE p.nom_pista = :nom"</span>
+
+<span class="com">// ✅ BÉ — "nomPista" és l'atribut Java</span>
+<span class="str">"SELECT p FROM Pista p WHERE p.nomPista = :nom"</span></code></pre>
+  </div>
+
+  <div class="card bad">
+    <div class="card-label">Error típic</div>
+    <strong>Falta <code>length</code> a l'<code>@Id</code></strong>
+    <p>L'enunciat de l'EAC2 especifica explícitament <code>length=14</code> per als IDs i <code>length=50</code> per a <code>comarca</code>. Sense aquests valors, JPA usa el per defecte (255) i els tests poden fallar en BD estrictes.</p>
+  </div>
+
+  <div class="card warn">
+    <div class="card-label">Trampa — divisió per zero</div>
+    <strong><code>calcularPercentatgeObertura()</code> amb llista buida</strong>
+    <pre><code><span class="com">// ❌ MAL — si pistes.size() == 0 → ArithmeticException</span>
+<span class="kw">return</span> (obertes * <span class="num">100</span>) / pistes.size();
+
+<span class="com">// ✅ BÉ</span>
+<span class="kw">if</span> (pistes.isEmpty()) <span class="kw">return</span> <span class="num">0</span>;
+<span class="kw">return</span> (obertes * <span class="num">100</span>) / pistes.size();</code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="tab-panel" data-page="jpa" data-tab="quiz">
+  <h2>Mini quiz — JPA</h2>
+  <div class="quiz-container" id="quiz-jpa"></div>
+</section>
+
+<div id="score-tracker">
+  <span class="score-val">0.00</span>
+  <span class="score-label">punts acum.</span>
+  <div class="score-detail">✓0  ✗0  —0</div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+const qJpa = [
+  {
+    q: "En una jerarquia JPA amb SINGLE_TABLE, quina anotació va a la <strong>subclasse</strong>?",
+    opts: ["<code>@DiscriminatorColumn</code>", "<code>@Inheritance(strategy=SINGLE_TABLE)</code>", "<code>@DiscriminatorValue</code>", "<code>@MappedSuperclass</code>"],
+    correct: 2,
+    explanation: "@DiscriminatorValue va a cada subclasse per indicar el valor que apareixerà a la columna discriminadora. @DiscriminatorColumn i @Inheritance van a la classe pare."
+  },
+  {
+    q: "JPQL usa noms de...",
+    opts: ["Columnes SQL", "Atributs Java (camelCase)", "Noms de taula de la BD", "Getters de la classe"],
+    correct: 1,
+    explanation: "JPQL treballa amb el model Java, no el model de BD. Si l'atribut Java és 'nomPista', JPQL usarà 'p.nomPista', independentment del nom de la columna a la BD."
+  },
+  {
+    q: "Per evitar StackOverflowError en <code>hashCode()</code> d'una relació bidireccional, cal...",
+    opts: [
+      "No implementar hashCode() en entitats JPA",
+      "Usar @Transient a la relació",
+      "Usar només el .getId() de l'entitat relacionada, no l'objecte sencer",
+      "Usar @EqualsAndHashCode(exclude=...)"
+    ],
+    correct: 2,
+    explanation: "Usar l'objecte sencer en hashCode() pot crear recursivitat infinita (Pista.hashCode() → Estacio.hashCode() → List<Pista>.hashCode() → ...). La solució és usar estacio.getId()."
+  },
+  {
+    q: "Quina anotació indica que una entitat JPA és la part 'molts' d'una relació 1:N?",
+    opts: ["<code>@OneToMany</code>", "<code>@JoinColumn</code>", "<code>@ManyToOne</code>", "<code>@ForeignKey</code>"],
+    correct: 2,
+    explanation: "@ManyToOne va a la classe que té la clau forana (la part 'molts'). @OneToMany va a la classe 'un', que té la llista."
+  },
+  {
+    q: "Quin error provoca un <code>hashCode()</code> que usa l'objecte relacionat complet?",
+    opts: ["<code>NullPointerException</code>", "<code>StackOverflowError</code>", "<code>ClassCastException</code>", "<code>LazyInitializationException</code>"],
+    correct: 1,
+    explanation: "La crida circular entre hashCode() de les dues entitats relacionades provoca recursivitat infinita → StackOverflowError."
+  },
+  {
+    q: "Per a quina operació JPA cal un constructor <strong>sense arguments</strong>?",
+    opts: ["persist() — per guardar entitats noves", "merge() — per actualitzar", "Carregar entitats de la BD (find, query)", "Totes les operacions anteriors"],
+    correct: 2,
+    explanation: "JPA necessita el constructor sense arguments per crear instàncies quan carrega dades de la BD. Per a persist/merge l'objecte ja existeix, no el crea JPA."
+  },
+  {
+    q: "Quina query JPQL retorna totes les pistes d'una estació concreta?",
+    opts: [
+      "<code>SELECT * FROM pista WHERE estacio_id = :id</code>",
+      "<code>SELECT p FROM Pista p WHERE p.estacio.id = :id</code>",
+      "<code>SELECT p FROM pista p JOIN estacio e WHERE e.id = :id</code>",
+      "<code>SELECT p FROM Pista p WHERE p.estacioId = :id</code>"
+    ],
+    correct: 1,
+    explanation: "JPQL navega per les relacions Java: p.estacio.id accedeix a l'atribut 'id' de l'objecte 'estacio' relacionat. No s'usen noms de columna SQL."
+  }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  initQuiz('quiz-jpa', qJpa);
+});
+</script>
+</body>
+</html>
